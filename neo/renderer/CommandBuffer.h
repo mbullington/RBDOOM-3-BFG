@@ -39,9 +39,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include "RenderFwd.h"
 
-#if defined(USE_VULKAN)
 #include <vulkan/vulkan.h>
-#endif
 
 namespace id {
 
@@ -91,11 +89,9 @@ class CommandBuffer {
 
   Framebuffer *GetFramebuffer() const { return frameBuffer; }
 
-#if defined(USE_VULKAN)
   VkCommandBuffer GetHandle() const { return handle; }
   VkSemaphore GetSemaphore() const { return semaphore; }
   VkFence GetFence() const { return fence; }
-#endif
 
  private:
   bool isRecording;
@@ -111,11 +107,9 @@ class CommandBuffer {
   idList<CommandBuffer *> dependencies;
   Framebuffer *frameBuffer;
 
-#if defined(USE_VULKAN)
   VkCommandBuffer handle;
   VkSemaphore semaphore;
   VkFence fence;
-#endif
 };
 
 }  // namespace id

@@ -40,11 +40,10 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #define __RENDERER_BACKEND_H__
 
 #include <vulkan/vulkan_core.h>
+#include <vulkan/vulkan.h>
+
 #include "renderer/CommandBuffer.h"
 #include "renderer/Framebuffer.h"
-#if defined(USE_VULKAN)
-#include <vulkan/vulkan.h>
-#endif
 
 #include <memory>
 
@@ -124,8 +123,6 @@ void RB_SetVertexColorParms(stageVertexColor_t svc);
 
 // bool ChangeDisplaySettingsIfNeeded( gfxImpParms_t parms );
 // bool CreateGameWindow( gfxImpParms_t parms );
-
-#if defined(USE_VULKAN)
 
 // SRS - Generalized Vulkan SDL platform
 #if defined(VULKAN_USE_PLATFORM_SDL)
@@ -246,24 +243,6 @@ struct vulkanLocal_t {
 
 extern vulkanContext_t vkcontext;
 extern thread_local vulkanLocal_t vklocal;
-
-#else  // if defined( ID_OPENGL )
-
-struct glContext_t {
-  uint64 frameCounter;
-  uint32 frameParity;
-
-  tmu_t tmu[MAX_MULTITEXTURE_UNITS];
-  uint64 stencilOperations[STENCIL_FACE_NUM];
-
-  // for GL_TIME_ELAPSED_EXT queries
-  GLuint renderLogMainBlockTimeQueryIds[NUM_FRAME_DATA][MRB_TOTAL_QUERIES];
-  uint32 renderLogMainBlockTimeQueryIssued[NUM_FRAME_DATA][MRB_TOTAL_QUERIES];
-};
-
-extern glContext_t glcontext;
-
-#endif
 
 /*
 ===========================================================================
@@ -509,7 +488,6 @@ class idRenderBackend {
   // RB end
 
  private:
-#if defined(USE_VULKAN)
   bool inRenderPass;
 
   idArray<id::Framebuffer*, NUM_FRAME_DATA> swapFrameBuffers;
@@ -520,21 +498,6 @@ class idRenderBackend {
 
   void CreateFrameBuffers();
   void DestroyFrameBuffers();
-#else
-  int currenttmu;
-
-  unsigned int currentVertexBuffer;
-  unsigned int currentIndexBuffer;
-
-  vertexLayoutType_t vertexLayout;
-
-  float polyOfsScale;
-  float polyOfsBias;
-
- public:
-  int GetCurrentTextureUnit() const { return currenttmu; }
-
-#endif  // !defined( USE_VULKAN )
 };
 
 #endif

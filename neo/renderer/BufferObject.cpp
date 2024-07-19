@@ -126,14 +126,8 @@ idBufferObject::idBufferObject() {
   offsetInOtherBuffer = OWNS_BUFFER_FLAG;
   usage = BU_STATIC;
 
-#if defined(USE_VULKAN)
   apiObject = VK_NULL_HANDLE;
   vmaAllocation = NULL;
-
-#else
-  apiObject = NULL;
-  buffer = NULL;
-#endif
 }
 
 /*
@@ -167,9 +161,7 @@ void idVertexBuffer::Reference(const idVertexBuffer& other) {
   offsetInOtherBuffer = other.GetOffset();  // this strips the OWNS_BUFFER_FLAG
   usage = other.usage;
   apiObject = other.apiObject;
-#if defined(USE_VULKAN)
   allocation = other.allocation;
-#endif
   assert(OwnsBuffer() == false);
 }
 
@@ -192,9 +184,7 @@ void idVertexBuffer::Reference(const idVertexBuffer& other, int refOffset,
   offsetInOtherBuffer = other.GetOffset() + refOffset;
   usage = other.usage;
   apiObject = other.apiObject;
-#if defined(USE_VULKAN)
   allocation = other.allocation;
-#endif
   assert(OwnsBuffer() == false);
 }
 
@@ -229,9 +219,7 @@ void idIndexBuffer::Reference(const idIndexBuffer& other) {
   offsetInOtherBuffer = other.GetOffset();  // this strips the OWNS_BUFFER_FLAG
   usage = other.usage;
   apiObject = other.apiObject;
-#if defined(USE_VULKAN)
   allocation = other.allocation;
-#endif
   assert(OwnsBuffer() == false);
 }
 
@@ -254,9 +242,7 @@ void idIndexBuffer::Reference(const idIndexBuffer& other, int refOffset,
   offsetInOtherBuffer = other.GetOffset() + refOffset;
   usage = other.usage;
   apiObject = other.apiObject;
-#if defined(USE_VULKAN)
   allocation = other.allocation;
-#endif
   assert(OwnsBuffer() == false);
 }
 
@@ -290,9 +276,7 @@ void idUniformBuffer::Reference(const idUniformBuffer& other) {
   offsetInOtherBuffer = other.GetOffset();  // this strips the OWNS_BUFFER_FLAG
   usage = other.usage;
   apiObject = other.apiObject;
-#if defined(USE_VULKAN)
   allocation = other.allocation;
-#endif
   assert(OwnsBuffer() == false);
 }
 
@@ -314,8 +298,6 @@ void idUniformBuffer::Reference(const idUniformBuffer& other, int refOffset,
   offsetInOtherBuffer = other.GetOffset() + refOffset;
   usage = other.usage;
   apiObject = other.apiObject;
-#if defined(USE_VULKAN)
   allocation = other.allocation;
-#endif
   assert(OwnsBuffer() == false);
 }

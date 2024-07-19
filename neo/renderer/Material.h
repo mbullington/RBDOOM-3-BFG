@@ -43,9 +43,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // RB: define this to use the id Tech 4.5 UI interface for ImGui instead of
 // OpenGL or Vulkan this allows to have the com_showFPS stats in screenshots
 
-//#if defined( USE_VULKAN )
 #define IMGUI_BFGUI 1
-//#endif
 
 /*
 ===============================================================================

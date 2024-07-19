@@ -38,13 +38,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #define __WIN_LOCAL_H__
 
 #include <windows.h>
-
-// RB: replaced QGL with GLEW
-#if !defined(USE_VULKAN)
-#include "../../vendor/glew/include/GL/wglew.h"  // windows OpenGL extensions
-#endif
-// RB end
-
 #include "win_input.h"
 
 #define WINDOW_STYLE \

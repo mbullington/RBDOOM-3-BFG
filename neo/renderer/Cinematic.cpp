@@ -883,7 +883,7 @@ cinData_t idCinematicLocal::ImageForTimeBinkDec(int thisTime) {
     if (h > CIN_HEIGHT) {
       h = CIN_HEIGHT;
     } else if (h < CIN_HEIGHT) {
-#if defined(__APPLE__) && defined(USE_VULKAN)
+#if defined(__APPLE__)
       // SRS - For U and V channels on OSX Vulkan use full height image to work
       // around stall that occurs with half-height chroma planes when exiting
       // levels or returning from demo playback - depends on OSX-specific logic

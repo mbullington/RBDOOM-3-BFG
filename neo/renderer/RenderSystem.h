@@ -247,12 +247,6 @@ struct glconfig_t {
   float physicalScreenWidthInCentimeters;
 
   float pixelAspect;
-
-  // RB begin
-#if !defined(__ANDROID__) && !defined(USE_VULKAN)
-  GLuint global_vao;
-#endif
-  // RB end
 };
 
 struct emptyCommand_t;

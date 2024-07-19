@@ -197,13 +197,8 @@ idCVar r_skipDynamicInteractions("r_skipDynamicInteractions", "0",
                                  "skip interactions created after level load");
 idCVar r_skipSuppress("r_skipSuppress", "0", CVAR_RENDERER | CVAR_BOOL,
                       "ignore the per-view suppressions");
-#if defined(USE_VULKAN)
-idCVar r_skipPostProcess("r_skipPostProcess", "1", CVAR_RENDERER | CVAR_BOOL,
-                         "skip all post-process renderings except bloom");
-#else
 idCVar r_skipPostProcess("r_skipPostProcess", "0", CVAR_RENDERER | CVAR_BOOL,
                          "skip all post-process renderings except bloom");
-#endif
 idCVar r_skipBloom("r_skipBloom", "0", CVAR_RENDERER | CVAR_BOOL, "Skip bloom");
 idCVar r_skipInteractions("r_skipInteractions", "0", CVAR_RENDERER | CVAR_BOOL,
                           "skip all light/surface interaction drawing");
@@ -519,16 +514,9 @@ idCVar r_ldrContrastThreshold("r_ldrContrastThreshold", "1.1",
                               CVAR_RENDERER | CVAR_FLOAT, "");
 idCVar r_ldrContrastOffset("r_ldrContrastOffset", "3",
                            CVAR_RENDERER | CVAR_FLOAT, "");
-
-#if defined(USE_VULKAN)
 idCVar r_forceAmbient(
     "r_forceAmbient", "0.5", CVAR_RENDERER | CVAR_ARCHIVE | CVAR_FLOAT,
     "render additional ambient pass to make the game less dark", 0.0f, 0.75f);
-#else
-idCVar r_forceAmbient(
-    "r_forceAmbient", "0.5", CVAR_RENDERER | CVAR_ARCHIVE | CVAR_FLOAT,
-    "render additional ambient pass to make the game less dark", 0.0f, 1.0f);
-#endif
 
 // RB: only change r_usePBR if you are a developer
 idCVar r_usePBR("r_usePBR", "1",
@@ -2419,13 +2407,6 @@ void idRenderSystemLocal::InitOpenGL() {
     // Reloading images here causes the rendertargets to get deleted. Figure out
     // how to handle this properly on 360
     // globalImages->ReloadImages( true );
-
-#if !defined(USE_VULKAN)
-    int err = glGetError();
-    if (err != GL_NO_ERROR) {
-      common->Printf("glGetError() = 0x%x\n", err);
-    }
-#endif
   }
 }
 

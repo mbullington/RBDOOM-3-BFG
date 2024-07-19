@@ -71,9 +71,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // This change is especially important for all kinds of light bounding box ->
 // clip space transformations so the depth bounding tests clipping tests work
 // properly
-#if defined(USE_VULKAN)
 #define CLIP_SPACE_D3D 1
-#endif
 
 /*
 ================================================================================================
@@ -1119,7 +1117,7 @@ idRenderMatrix::Inverse
 
 inverse( M ) = ( 1 / determinant( M ) ) * transpose( cofactor( M ) )
 
-This code is based on the code written by Cédric Lallain, published on "Cell
+This code is based on the code written by Cï¿½dric Lallain, published on "Cell
 Performance" (by Mike Acton) and released under the BSD 3-Clause ("BSD New" or
 "BSD Simplified") license. https://code.google.com/p/cellperformance-snippets/
 

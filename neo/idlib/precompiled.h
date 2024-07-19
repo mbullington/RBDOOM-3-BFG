@@ -94,7 +94,7 @@ const int MAX_EXPRESSION_REGISTERS = 4096;
 // everything that is needed by the backend needs
 // to be double buffered to allow it to run in
 // parallel on a dual cpu machine
-#if defined(__APPLE__) && defined(USE_VULKAN)
+#if defined(__APPLE__)
 // SRS - macOS MoltenVK/Metal needs triple buffering for full screen to work
 // properly
 const uint32 NUM_FRAME_DATA = 3;
@@ -102,13 +102,8 @@ const uint32 NUM_FRAME_DATA = 3;
 const uint32 NUM_FRAME_DATA = 2;
 #endif
 
-#if defined(USE_VULKAN)
 #include "../renderer/Vulkan/qvk.h"
-#else
-// RB: replaced QGL with GLEW
-#include <GL/glew.h>
-// RB end
-#endif
+
 #include "../renderer/Cinematic.h"
 #include "../renderer/Material.h"
 #include "../renderer/BufferObject.h"

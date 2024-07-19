@@ -479,10 +479,8 @@ class idRenderProgManager {
   void CachePipeline(uint64 stateBits);
   int FindGLSLProgram(const char* name, int vIndex, int fIndex);
 
-#if defined(USE_VULKAN)
   void PrintPipelines();
   void ClearPipelines();
-#endif
 
  private:
   void LoadShader(int index, rpStage_t stage);
@@ -603,7 +601,6 @@ class idRenderProgManager {
 
   static const uint INVALID_PROGID = 0xFFFFFFFF;
 
-#if defined(USE_VULKAN)
   struct shader_t {
     shader_t()
         : shaderFeatures(0),
@@ -663,45 +660,6 @@ class idRenderProgManager {
                                         renderProg_t& renderProg);
   void AllocParmBlockBuffer(const idList<int>& parmIndices,
                             idUniformBuffer& ubo);
-#else
-  struct shader_t {
-    shader_t()
-        : progId(INVALID_PROGID),
-          shaderFeatures(0),
-          builtin(false),
-          vertexLayout(LAYOUT_DRAW_VERT),
-          uniformArray(-1) {}
-    idStr name;
-    idStr nameOutSuffix;
-    uint32 shaderFeatures;  // RB: Cg compile macros
-    bool builtin;  // RB: part of the core shaders built into the executable
-    vertexLayoutType_t vertexLayout;
-    rpStage_t stage;
-    uint progId;
-    int uniformArray;
-    idList<int> uniforms;
-  };
-
-  struct renderProg_t {
-    renderProg_t()
-        : progId(INVALID_PROGID),
-          usesJoints(false),
-          optionalSkinning(false),
-          builtin(false),
-          vertexLayout(LAYOUT_UNKNOWN),
-          vertexShaderIndex(-1),
-          fragmentShaderIndex(-1) {}
-
-    idStr name;
-    uint progId;
-    bool usesJoints;
-    bool optionalSkinning;
-    bool builtin;  // RB: part of the core shaders built into the executable
-    vertexLayoutType_t vertexLayout;
-    int vertexShaderIndex;
-    int fragmentShaderIndex;
-  };
-#endif
 
   void LoadShader(shader_t& shader);
 
@@ -711,7 +669,6 @@ class idRenderProgManager {
 
   idStaticList<idVec4, RENDERPARM_TOTAL> uniforms;
 
-#if defined(USE_VULKAN)
   int counter;
   int currentData;
   int currentDescSet;
@@ -720,7 +677,6 @@ class idRenderProgManager {
   VkDescriptorSet descriptorSets[NUM_FRAME_DATA][MAX_DESC_SETS];
 
   idUniformBuffer* parmBuffers[NUM_FRAME_DATA];
-#endif
 };
 
 extern idRenderProgManager renderProgManager;

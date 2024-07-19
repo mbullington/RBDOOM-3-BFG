@@ -794,7 +794,7 @@ bool idBinaryImage::LoadFromGeneratedFile(idFile* bFile,
     assert(img.dataSize >= img.width * img.height *
                                BitsForFormat((textureFormat_t)fileData.format) /
                                8);
-#if defined(__APPLE__) && defined(USE_VULKAN)
+#if defined(__APPLE__)
     int imgfile_dataSize = img.dataSize;
     // SRS - Allocate 2x memory to prepare for in-place conversion from
     // FMT_RGB565 to FMT_RGBA8

@@ -37,9 +37,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #ifndef __BUFFEROBJECT_H__
 #define __BUFFEROBJECT_H__
 
-#if defined(USE_VULKAN)
 #include "../renderer/Vulkan/qvk.h"
-#endif
 
 enum bufferMapType_t {
   BM_READ,  // map for reading
@@ -72,11 +70,7 @@ class idBufferObject {
   int GetSize() const { return (size & ~MAPPED_FLAG); }
   int GetAllocedSize() const { return ((size & ~MAPPED_FLAG) + 15) & ~15; }
   bufferUsageType_t GetUsage() const { return usage; }
-#if defined(USE_VULKAN)
   VkBuffer GetAPIObject() const { return apiObject; }
-#else
-  GLintptr GetAPIObject() const { return apiObject; }
-#endif
   int GetOffset() const { return (offsetInOtherBuffer & ~OWNS_BUFFER_FLAG); }
 
   bool IsMapped() const { return (size & MAPPED_FLAG) != 0; }
@@ -93,17 +87,10 @@ class idBufferObject {
   int offsetInOtherBuffer;  // offset in bytes
   bufferUsageType_t usage;
 
-#if defined(USE_VULKAN)
   VkBuffer apiObject;
 
   VmaAllocation vmaAllocation;
   VmaAllocationInfo allocation;
-
-#else
-  // GL
-  GLintptr apiObject;
-  void* buffer;
-#endif
 
   // sizeof() confuses typeinfo...
   static const int MAPPED_FLAG = 1 << (4 /* sizeof( int ) */ * 8 - 1);

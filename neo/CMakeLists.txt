@@ -5,6 +5,8 @@ set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 # set MSVC startup project
 set_property (DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT RBDoom3BFG)
 	
+set(USE_VULKAN ON)
+
 option(STANDALONE
 		"Skip DOOM-3-BFG base/ folder and use assets/ instead" OFF)
 
@@ -16,9 +18,6 @@ option(COMPILE_COMMANDS
 
 option(USE_PRECOMPILED_HEADERS
 		"Use precompiled headers during build" ON)
-		
-option(USE_VULKAN
-		"Use Vulkan instead of OpenGL" OFF)
 
 option(SPIRV_SHADERC
 		"Compile SPIR-V shader byte code using shaderc instead of using Glslang directly" OFF)
@@ -402,9 +401,6 @@ file(GLOB RENDERER_JOBS_PRELIGHTSHADOWVOLUME_SOURCES renderer/jobs/prelightshado
 file(GLOB RENDERER_JOBS_STATICSHADOWVOLUME_INCLUDES renderer/jobs/staticshadowvolume/*.h)
 file(GLOB RENDERER_JOBS_STATICSHADOWVOLUME_SOURCES renderer/jobs/staticshadowvolume/*.cpp)
 
-file(GLOB RENDERER_OPENGL_INCLUDES renderer/OpenGL/*.h)
-file(GLOB RENDERER_OPENGL_SOURCES renderer/OpenGL/*.cpp)
-
 file(GLOB RENDERER_VULKAN_INCLUDES renderer/Vulkan/*.h)
 file(GLOB RENDERER_VULKAN_SOURCES renderer/Vulkan/*.cpp)
 
@@ -744,9 +740,6 @@ if(UNIX)
 	if(USE_VULKAN)
 		get_filename_component(sdl_glimp_cpp_full_path ${CMAKE_CURRENT_SOURCE_DIR}/sys/sdl/sdl_glimp.cpp ABSOLUTE)
 		list(REMOVE_ITEM SDL_SOURCES "${sdl_glimp_cpp_full_path}")
-	else()
-		get_filename_component(sdl_vkimp_cpp_full_path ${CMAKE_CURRENT_SOURCE_DIR}/sys/sdl/sdl_vkimp.cpp ABSOLUTE)
-		list(REMOVE_ITEM SDL_SOURCES "${sdl_vkimp_cpp_full_path}")
 	endif()
 endif()
 
@@ -873,14 +866,6 @@ if(MSVC)
 				list(APPEND Vulkan_LIBRARIES glslang-default-resource-limits)
 			endif()
 		endif()
-		
-	else()
-		list(APPEND RBDOOM3_INCLUDES ${RENDERER_OPENGL_INCLUDES})
-		list(APPEND RBDOOM3_SOURCES ${RENDERER_OPENGL_SOURCES})
-		
-		set(OpenGL_LIBRARIES
-			opengl32
-			glu32)
 	endif()
 	
 	include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../vendor/openal-soft/include)
@@ -951,7 +936,6 @@ if(MSVC)
 		winmm
 		wsock32.lib
 		${Vulkan_LIBRARIES}
-		${OpenGL_LIBRARIES}
 		${OpenAL_LIBRARIES}
 		${CMAKE_DL_LIBS}
 		)
@@ -1019,11 +1003,6 @@ else()
             endif()
 
         else()
-			find_package(OpenGL REQUIRED)
-			include_directories(${OPENGL_INCLUDE_DIRS})
-
-            list(APPEND RBDOOM3_INCLUDES ${RENDERER_OPENGL_INCLUDES})
-            list(APPEND RBDOOM3_SOURCES ${RENDERER_OPENGL_SOURCES})
         endif()
 			
 	endif()
@@ -1062,7 +1041,6 @@ else()
 			yyjson
 			zlib
 			${Vulkan_LIBRARIES}
-			${OPENGL_LIBRARIES}
 			pthread
 			${RT_LIBRARY}
 			${SDLx_LIBRARY}

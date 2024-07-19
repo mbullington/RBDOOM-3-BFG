@@ -377,11 +377,7 @@ float idConsoleLocal::DrawFPS(float y) {
 
     ImGui::Begin("Performance Stats");
 
-#if defined(USE_VULKAN)
     const char* API = "Vulkan";
-#else
-    const char* API = "OpenGL";
-#endif
 
     extern idCVar r_antiAliasing;
     static const int aaNumValues = 1;

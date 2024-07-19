@@ -1142,17 +1142,10 @@ const int INTERACTION_TEXUNIT_FALLOFF = 3;  // RB: also _brdfLut
 const int INTERACTION_TEXUNIT_PROJECTION = 4;
 const int INTERACTION_TEXUNIT_JITTER = 6;
 
-#if defined(USE_VULKAN)
 const int INTERACTION_TEXUNIT_AMBIENT_CUBE1 = 5;
 const int INTERACTION_TEXUNIT_SPECULAR_CUBE1 = 6;
 const int INTERACTION_TEXUNIT_SPECULAR_CUBE2 = 7;
 const int INTERACTION_TEXUNIT_SPECULAR_CUBE3 = 8;
-#else
-const int INTERACTION_TEXUNIT_AMBIENT_CUBE1 = 7;
-const int INTERACTION_TEXUNIT_SPECULAR_CUBE1 = 8;
-const int INTERACTION_TEXUNIT_SPECULAR_CUBE2 = 9;
-const int INTERACTION_TEXUNIT_SPECULAR_CUBE3 = 10;
-#endif
 
 /*
 ==================
@@ -2483,12 +2476,6 @@ void idRenderBackend::StencilSelectLight(const viewLight_t* vLight) {
                            invProjectMVPMatrix);
   RB_SetMVP(invProjectMVPMatrix);
 
-#if !defined(USE_VULKAN)
-  // two-sided stencil test
-  glStencilOpSeparate(GL_FRONT, GL_KEEP, GL_REPLACE, GL_ZERO);
-  glStencilOpSeparate(GL_BACK, GL_KEEP, GL_ZERO, GL_REPLACE);
-#endif
-
   DrawElementsWithCounters(&zeroOneCubeSurface);
 
   // reset stencil state
@@ -3726,11 +3713,6 @@ void idRenderBackend::DrawViewInternal(const viewDef_t* _viewDef,
            0.0f);
 
   // GL_CheckErrors();
-
-#if !defined(USE_VULKAN) && !defined(USE_NVRHI)
-  // bind one global Vertex Array Object (VAO)
-  glBindVertexArray(glConfig.global_vao);
-#endif
 
   //------------------------------------
   // sets variables that can be used by all programs

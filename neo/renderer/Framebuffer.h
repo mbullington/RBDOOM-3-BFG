@@ -39,9 +39,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include "RenderFwd.h"
 
-#if defined(USE_VULKAN)
 #include <vulkan/vulkan.h>
-#endif
 
 namespace id {
 
@@ -58,14 +56,12 @@ class Framebuffer {
 
   void Update(textureFormat_t format, idImage* image,
               idImage* depthImage = NULL);
-#if defined(USE_VULKAN)
   void VkUpdate(VkFormat format, VkImageView imageView,
                 VkImageView depthImageView = VK_NULL_HANDLE,
                 bool isSwapImage = false);
 
   VkFramebuffer GetFramebuffer() const { return frameBuffer; }
   VkRenderPass GetRenderPass() const { return renderPass; }
-#endif
 
   int GetWidth() const { return width; }
   int GetHeight() const { return height; }
@@ -77,10 +73,8 @@ class Framebuffer {
 
  private:
   // FBO object
-#if defined(USE_VULKAN)
   VkFramebuffer frameBuffer;
   VkRenderPass renderPass;
-#endif
 
   int width;
   int height;

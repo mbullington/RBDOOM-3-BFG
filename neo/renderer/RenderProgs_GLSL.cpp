@@ -127,25 +127,13 @@ const char* idRenderProgManager::GLSLMacroNames[MAX_SHADER_MACRO_NAMES] = {
 // RB end
 
 const char* vertexInsert = {
-// SRS - OSX OpenGL only supports up to GLSL 4.1, but current RenderProgs
-// shaders seem to work as-is on OSX OpenGL drivers
-#if defined(__APPLE__) && !defined(USE_VULKAN)
-    "#version 410\n"
-#else
     "#version 450\n"
-#endif
     "#pragma shader_stage( vertex )\n"
     "#extension GL_ARB_separate_shader_objects : enable\n"
     "\n"};
 
 const char* fragmentInsert = {
-// SRS - OSX OpenGL only supports up to GLSL 4.1, but current RenderProgs
-// shaders seem to work as-is on OSX OpenGL drivers
-#if defined(__APPLE__) && !defined(USE_VULKAN)
-    "#version 410\n"
-#else
     "#version 450\n"
-#endif
     "#pragma shader_stage( fragment )\n"
     "#extension GL_ARB_separate_shader_objects : enable\n"
     "\n"

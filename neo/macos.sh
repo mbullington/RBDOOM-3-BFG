@@ -15,15 +15,12 @@ else
     CMAKE_FLAGS+=(-G Xcode)
 fi
 
-VULKAN_OR_OPENGL=$((echo "Vulkan" && echo "OpenGL") | fzf)
-if [[ "$VULKAN_OR_OPENGL" == "Vulkan" ]]; then
-    CMAKE_FLAGS+=(-DUSE_VULKAN=ON -DUSE_MoltenVK=ON)
-fi
+CMAKE_FLAGS+=(-DUSE_MoltenVK=ON)
 
 DEBUG_RELEASE_OR_RETAIL=$((echo "Debug" && echo "Release" && echo "Retail") | fzf)
 if [[ "$DEBUG_RELEASE_OR_RETAIL" == "Debug" ]]; then
     CMAKE_FLAGS+=(-DCOMPILE_COMMANDS=ON -DCMAKE_BUILD_TYPE=Debug)
-elif [[ "$DEBUG_RELEASE_OR_RETAIL" == "Release" ]]; then
+    elif [[ "$DEBUG_RELEASE_OR_RETAIL" == "Release" ]]; then
     CMAKE_FLAGS+=(-DCMAKE_BUILD_TYPE=Release)
 else
     CMAKE_FLAGS+=(-DCMAKE_BUILD_TYPE=Release -DCMAKE_C_FLAGS_RELEASE="-DID_RETAIL")

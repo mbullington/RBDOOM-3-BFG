@@ -40,15 +40,11 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include "RenderCommon.h"
 
-#if defined(USE_VULKAN)
-
 extern idUniformBuffer emptyUBO;
 
 void CreateVertexDescriptions();
 
 void CreateDescriptorPools(VkDescriptorPool (&pools)[NUM_FRAME_DATA]);
-
-#endif
 
 idRenderProgManager renderProgManager;
 
@@ -347,8 +343,6 @@ void idRenderProgManager::Init() {
 
   cmdSystem->AddCommand("reloadShaders", R_ReloadShaders, CMD_FL_RENDERER,
                         "reloads shaders");
-
-#if defined(USE_VULKAN)
   counter = 0;
 
   // Create Vertex Descriptions
@@ -366,7 +360,6 @@ void idRenderProgManager::Init() {
 
   // Placeholder: mainly for optionalSkinning
   emptyUBO.AllocBufferObject(NULL, sizeof(idVec4), BU_DYNAMIC);
-#endif
 }
 
 /*
