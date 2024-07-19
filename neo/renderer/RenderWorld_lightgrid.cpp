@@ -1240,26 +1240,7 @@ CONSOLE_COMMAND(bakeLightGrids, "Bake irradiance/vis light grid data", NULL) {
               // SwapBuffers)
               tr.SwapCommandBuffers(NULL, NULL, NULL, NULL, NULL, NULL);
 
-#if defined(USE_VULKAN)
-
-              // TODO
-
-#else
-
-              glFinish();
-
-              glReadBuffer(GL_BACK);
-
-              globalFramebuffers.envprobeFBO->Bind();
-
-              glPixelStorei(GL_PACK_ROW_LENGTH, ENVPROBE_CAPTURE_SIZE);
-              glReadPixels(0, 0, captureSize, captureSize, GL_RGB,
-                           GL_HALF_FLOAT, float16FRGB);
-
-              R_VerticalFlipRGB16F(float16FRGB, captureSize, captureSize);
-
-              Framebuffer::Unbind();
-#endif
+              // TODO(mbullington)
 
 #endif
 

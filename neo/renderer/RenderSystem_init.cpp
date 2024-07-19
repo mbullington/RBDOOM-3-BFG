@@ -903,145 +903,7 @@ If ref isn't specified, the full session UpdateScreen will be done.
 */
 void R_ReadTiledPixels(int width, int height, byte* buffer,
                        renderView_t* ref = NULL) {
-  // FIXME
-#if !defined(USE_VULKAN)
-
-  // include extra space for OpenGL padding to word boundaries
-  int sysWidth = renderSystem->GetWidth();
-  int sysHeight = renderSystem->GetHeight();
-
-  byte* temp = NULL;
-  if (ref && ref->rdflags & RDF_IRRADIANCE) {
-    // * 2 = sizeof( half float )
-    // temp = ( byte* )R_StaticAlloc( ENVPROBE_CAPTURE_SIZE *
-    // ENVPROBE_CAPTURE_SIZE * 3 * 2 );
-  } else {
-    temp = (byte*)R_StaticAlloc((sysWidth + 3) * sysHeight * 3);
-  }
-
-  // foresthale 2014-03-01: fixed custom screenshot resolution by doing a more
-  // direct render path
-#ifdef BUGFIXEDSCREENSHOTRESOLUTION
-  if (sysWidth > width) {
-    sysWidth = width;
-  }
-
-  if (sysHeight > height) {
-    sysHeight = height;
-  }
-
-  // make sure the game / draw thread has completed
-  commonLocal.WaitGameThread();
-
-  // discard anything currently on the list
-  tr.SwapCommandBuffers(NULL, NULL, NULL, NULL, NULL, NULL);
-
-  int originalNativeWidth = glConfig.nativeScreenWidth;
-  int originalNativeHeight = glConfig.nativeScreenHeight;
-
-  // if( !ref || ( ref && !( ref->rdflags & RDF_IRRADIANCE ) ) )
-  {
-    glConfig.nativeScreenWidth = sysWidth;
-    glConfig.nativeScreenHeight = sysHeight;
-  }
-#endif
-
-  // disable scissor, so we don't need to adjust all those rects
-  r_useScissor.SetBool(false);
-
-  for (int xo = 0; xo < width; xo += sysWidth) {
-    for (int yo = 0; yo < height; yo += sysHeight) {
-      // foresthale 2014-03-01: fixed custom screenshot resolution by doing a
-      // more direct render path
-#ifdef BUGFIXEDSCREENSHOTRESOLUTION
-      // discard anything currently on the list
-      tr.SwapCommandBuffers(NULL, NULL, NULL, NULL, NULL, NULL);
-      if (ref) {
-        // ref is only used by envShot, Event_camShot, etc to grab screenshots
-        // of things in the world, so this omits the hud and other effects
-        tr.primaryWorld->RenderScene(ref);
-      } else {
-        // build all the draw commands without running a new game tic
-        commonLocal.Draw();
-      }
-      // this should exit right after vsync, with the GPU idle and ready to draw
-      const emptyCommand_t* cmd =
-          tr.SwapCommandBuffers(NULL, NULL, NULL, NULL, NULL, NULL);
-
-      // get the GPU busy with new commands
-      tr.RenderCommandBuffers(cmd);
-
-      // discard anything currently on the list (this triggers SwapBuffers)
-      tr.SwapCommandBuffers(NULL, NULL, NULL, NULL, NULL, NULL);
-#else
-      // foresthale 2014-03-01: note: ref is always NULL in every call path to
-      // this function
-      if (ref) {
-        // discard anything currently on the list
-        tr.SwapCommandBuffers(NULL, NULL, NULL, NULL);
-
-        // build commands to render the scene
-        tr.primaryWorld->RenderScene(ref);
-
-        // finish off these commands
-        const emptyCommand_t* cmd =
-            tr.SwapCommandBuffers(NULL, NULL, NULL, NULL);
-
-        // issue the commands to the GPU
-        tr.RenderCommandBuffers(cmd);
-      } else {
-        const bool captureToImage = false;
-        common->UpdateScreen(captureToImage, false);
-      }
-#endif
-
-      int w = sysWidth;
-      if (xo + w > width) {
-        w = width - xo;
-      }
-      int h = sysHeight;
-      if (yo + h > height) {
-        h = height - yo;
-      }
-
-      if (ref && ref->rdflags & RDF_IRRADIANCE) {
-        globalFramebuffers.envprobeFBO->Bind();
-
-        glPixelStorei(GL_PACK_ROW_LENGTH, ENVPROBE_CAPTURE_SIZE);
-        glReadPixels(0, 0, w, h, GL_RGB, GL_HALF_FLOAT, buffer);
-
-        R_VerticalFlipRGB16F(buffer, w, h);
-
-        Framebuffer::Unbind();
-      } else {
-        glReadBuffer(GL_FRONT);
-        glReadPixels(0, 0, w, h, GL_RGB, GL_UNSIGNED_BYTE, temp);
-
-        int row = (w * 3 + 3) & ~3;  // OpenGL pads to dword boundaries
-
-        for (int y = 0; y < h; y++) {
-          memcpy(buffer + ((yo + y) * width + xo) * 3, temp + y * row, w * 3);
-        }
-      }
-    }
-  }
-
-  // foresthale 2014-03-01: fixed custom screenshot resolution by doing a more
-  // direct render path
-#ifdef BUGFIXEDSCREENSHOTRESOLUTION
-  // discard anything currently on the list
-  tr.SwapCommandBuffers(NULL, NULL, NULL, NULL, NULL, NULL);
-
-  if (!ref || (ref && !(ref->rdflags & RDF_IRRADIANCE))) {
-    glConfig.nativeScreenWidth = originalNativeWidth;
-    glConfig.nativeScreenHeight = originalNativeHeight;
-  }
-#endif
-
-  r_useScissor.SetBool(true);
-
-  R_StaticFree(temp);
-#endif
+  // FIXME(mbullington)
 }
 
 /*
@@ -1579,7 +1441,7 @@ void GfxInfo_f(const idCmdArgs& args) {
   common->Printf("-------\n");
 
   // RB begin
-#if defined(_WIN32) && !defined(USE_VULKAN)
+#if defined(_WIN32)
   // WGL_EXT_swap_interval
   if (r_swapInterval.GetInteger() && wglSwapIntervalEXT != NULL) {
     common->Printf("Forcing swapInterval %i\n", r_swapInterval.GetInteger());

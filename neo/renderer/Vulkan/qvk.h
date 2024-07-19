@@ -38,8 +38,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #ifndef __QVK_H__
 #define __QVK_H__
 
-#if defined(USE_VULKAN)
-
 #if defined(VK_USE_PLATFORM_WIN32_KHR)  //_WIN32
 #include <Windows.h>
 #endif
@@ -85,7 +83,5 @@ extern PFN_vkQueueEndDebugUtilsLabelEXT qvkQueueEndDebugUtilsLabelEXT;
 extern PFN_vkCmdBeginDebugUtilsLabelEXT qvkCmdBeginDebugUtilsLabelEXT;
 extern PFN_vkCmdEndDebugUtilsLabelEXT qvkCmdEndDebugUtilsLabelEXT;
 extern PFN_vkCmdInsertDebugUtilsLabelEXT qvkCmdInsertDebugUtilsLabelEXT;
-
-#endif
 
 #endif

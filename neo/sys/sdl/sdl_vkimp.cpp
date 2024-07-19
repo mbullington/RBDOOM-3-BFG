@@ -478,19 +478,7 @@ VKimp_SetGamma
 */
 void VKimp_SetGamma(unsigned short red[256], unsigned short green[256],
                     unsigned short blue[256]) {
-#ifndef USE_VULKAN
-  if (!window) {
-    common->Warning("VKimp_SetGamma called without window");
-    return;
-  }
-
-#if SDL_VERSION_ATLEAST(2, 0, 0)
-  if (SDL_SetWindowGammaRamp(window, red, green, blue))
-#else
-  if (SDL_SetGammaRamp(red, green, blue))
-#endif
-    common->Warning("Couldn't set gamma ramp: %s", SDL_GetError());
-#endif
+  // FIXME(mbullington)
 }
 
 /*

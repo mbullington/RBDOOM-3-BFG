@@ -984,26 +984,7 @@ CONSOLE_COMMAND(bakeEnvironmentProbes, "Bake environment probes", NULL) {
       // discard anything currently on the list (this triggers SwapBuffers)
       tr.SwapCommandBuffers(NULL, NULL, NULL, NULL, NULL, NULL);
 
-#if defined(USE_VULKAN)
-
-      // TODO
-
-#else
-
-      glFinish();
-
-      glReadBuffer(GL_BACK);
-
-      globalFramebuffers.envprobeFBO->Bind();
-
-      glPixelStorei(GL_PACK_ROW_LENGTH, ENVPROBE_CAPTURE_SIZE);
-      glReadPixels(0, 0, captureSize, captureSize, GL_RGB, GL_HALF_FLOAT,
-                   float16FRGB);
-
-      R_VerticalFlipRGB16F(float16FRGB, captureSize, captureSize);
-
-      Framebuffer::Unbind();
-#endif
+      // TODO(mbullington)
 
 #endif
       buffers[j] = float16FRGB;
