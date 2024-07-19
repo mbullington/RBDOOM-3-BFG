@@ -89,9 +89,9 @@ idCVar r_skipAMDWorkarounds("r_skipAMDWorkarounds", "1",
                             "skip workarounds for AMD driver bugs");
 #endif
 // SRS end
-idCVar r_antiAliasing("r_antiAliasing", "1",
+idCVar r_antiAliasing("r_antiAliasing", "0",
                       CVAR_RENDERER | CVAR_ARCHIVE | CVAR_INTEGER,
-                      " 0 = None\n 1 = SMAA 1x\n", 0, ANTI_ALIASING_SMAA_1X);
+                      " 0 = None\n", 0, ANTI_ALIASING_NONE);
 // RB end
 idCVar r_vidMode("r_vidMode", "0", CVAR_ARCHIVE | CVAR_RENDERER | CVAR_INTEGER,
                  "fullscreen video mode number");

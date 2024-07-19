@@ -532,9 +532,10 @@ void idMenuScreen_Shell_SystemOptions::idMenuDataSource_SystemSettings::
       break;
     }
     case SYSTEM_FIELD_ANTIALIASING: {
-      static const int numValues = 2;
-      static const int values[numValues] = {ANTI_ALIASING_NONE,
-                                            ANTI_ALIASING_SMAA_1X};
+      static const int numValues = 1;
+      static const int values[numValues] = {
+          ANTI_ALIASING_NONE,
+      };
       r_antiAliasing.SetInteger(AdjustOption(r_antiAliasing.GetInteger(),
                                              values, numValues, adjustAmount));
       break;
@@ -633,10 +634,8 @@ idMenuScreen_Shell_SystemOptions::idMenuDataSource_SystemSettings::GetField(
         return "#str_swf_disabled";
       }
 
-      static const int numValues = 2;
-      static const char* values[numValues] = {"None", "SMAA 1X"};
-
-      compile_time_assert(numValues == (ANTI_ALIASING_SMAA_1X + 1));
+      static const int numValues = 1;
+      static const char* values[numValues] = {"None"};
 
       return values[r_antiAliasing.GetInteger()];
     }

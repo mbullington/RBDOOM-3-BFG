@@ -583,11 +583,6 @@ class idImageManager {
   idImage* envprobeDepthImage;
   idImage* heatmap5Image;
   idImage* heatmap7Image;
-  idImage* smaaInputImage;
-  idImage* smaaAreaImage;
-  idImage* smaaSearchImage;
-  idImage* smaaEdgesImage;
-  idImage* smaaBlendImage;
   idImage* currentNormalsImage;  // cheap G-Buffer replacement, holds normals
                                  // and surface roughness
   idImage* imguiFontImage;

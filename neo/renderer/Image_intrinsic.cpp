@@ -41,8 +41,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #include "vendor/imgui/imgui.h"
 
 #include "RenderCommon.h"
-#include "SMAA/AreaTex.h"
-#include "SMAA/SearchTex.h"
+
 #include "Image_brdfLut.h"
 // #include "Image_blueNoiseVC_1M.h" // 256^2 R8 data
 #include "Image_blueNoiseVC_2.h"  // 512^2 RGB8 data
@@ -235,12 +234,6 @@ static void R_EnvprobeImage_HDR(idImage* image) {
 static void R_EnvprobeImage_Depth(idImage* image) {
   image->GenerateImage(NULL, ENVPROBE_CAPTURE_SIZE, ENVPROBE_CAPTURE_SIZE,
                        TF_NEAREST, TR_CLAMP, TD_DEPTH_STENCIL);
-}
-
-static void R_SMAAImage_ResNative(idImage* image) {
-  image->GenerateImage(NULL, renderSystem->GetWidth(),
-                       renderSystem->GetHeight(), TF_LINEAR, TR_CLAMP,
-                       TD_LOOKUP_TABLE_RGBA);
 }
 
 static void R_GeometryBufferImage_ResNative(idImage* image) {
@@ -760,52 +753,6 @@ static void R_CreateGrainImage1(idImage* image) {
                        TR_REPEAT, TD_LOOKUP_TABLE_RGBA);
 }
 
-static void R_CreateSMAAAreaImage(idImage* image) {
-  static byte data[AREATEX_HEIGHT][AREATEX_WIDTH][4];
-
-  for (int x = 0; x < AREATEX_WIDTH; x++) {
-    for (int y = 0; y < AREATEX_HEIGHT; y++) {
-#if 0
-			data[AREATEX_HEIGHT - y][x][0] = areaTexBytes[ y * AREATEX_PITCH + x * 2 + 0 ];
-			data[AREATEX_HEIGHT - y][x][1] = areaTexBytes[ y * AREATEX_PITCH + x * 2 + 1 ];
-			data[AREATEX_HEIGHT - y][x][2] = 0;
-			data[AREATEX_HEIGHT - y][x][3] = 1;
-#else
-      data[y][x][0] = areaTexBytes[y * AREATEX_PITCH + x * 2 + 0];
-      data[y][x][1] = areaTexBytes[y * AREATEX_PITCH + x * 2 + 1];
-      data[y][x][2] = 0;
-      data[y][x][3] = 1;
-#endif
-    }
-  }
-
-  image->GenerateImage((byte*)data, AREATEX_WIDTH, AREATEX_HEIGHT, TF_LINEAR,
-                       TR_CLAMP, TD_LOOKUP_TABLE_RGBA);
-}
-
-static void R_CreateSMAASearchImage(idImage* image) {
-  static byte data[SEARCHTEX_HEIGHT][SEARCHTEX_WIDTH][4];
-
-  for (int x = 0; x < SEARCHTEX_WIDTH; x++) {
-    for (int y = 0; y < SEARCHTEX_HEIGHT; y++) {
-#if 0
-			data[SEARCHTEX_HEIGHT - y][x][0] = searchTexBytes[ y * SEARCHTEX_PITCH + x ];
-			data[SEARCHTEX_HEIGHT - y][x][1] = 0;
-			data[SEARCHTEX_HEIGHT - y][x][2] = 0;
-			data[SEARCHTEX_HEIGHT - y][x][3] = 1;
-#else
-      data[y][x][0] = searchTexBytes[y * SEARCHTEX_PITCH + x];
-      data[y][x][1] = 0;
-      data[y][x][2] = 0;
-      data[y][x][3] = 1;
-#endif
-    }
-  }
-
-  image->GenerateImage((byte*)data, SEARCHTEX_WIDTH, SEARCHTEX_HEIGHT,
-                       TF_LINEAR, TR_CLAMP, TD_LOOKUP_TABLE_MONO);
-}
-
 static void R_CreateImGuiFontImage(idImage* image) {
   ImGuiIO& io = ImGui::GetIO();
 
@@ -918,18 +865,6 @@ void idImageManager::CreateIntrinsicImages() {
   heatmap7Image = ImageFromFunction("_heatmap7", R_CreateHeatmap7ColorsImage);
 
   grainImage1 = globalImages->ImageFromFunction("_grain1", R_CreateGrainImage1);
-
-  smaaInputImage = ImageFromFunction("_smaaInput", R_RGBA8LinearImage);
-
-  smaaAreaImage =
-      globalImages->ImageFromFunction("_smaaArea", R_CreateSMAAAreaImage);
-  smaaSearchImage =
-      globalImages->ImageFromFunction("_smaaSearch", R_CreateSMAASearchImage);
-
-  smaaEdgesImage =
-      globalImages->ImageFromFunction("_smaaEdges", R_SMAAImage_ResNative);
-  smaaBlendImage =
-      globalImages->ImageFromFunction("_smaaBlend", R_SMAAImage_ResNative);
 
   currentNormalsImage =
       ImageFromFunction("_currentNormals", R_GeometryBufferImage_ResNative);

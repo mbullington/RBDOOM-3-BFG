@@ -384,10 +384,8 @@ float idConsoleLocal::DrawFPS(float y) {
 #endif
 
     extern idCVar r_antiAliasing;
-    static const int aaNumValues = 2;
-    static const char* aaValues[aaNumValues] = {"None", "SMAA 1X"};
-
-    compile_time_assert(aaNumValues == (ANTI_ALIASING_SMAA_1X + 1));
+    static const int aaNumValues = 1;
+    static const char* aaValues[aaNumValues] = {"None"};
 
     const char* aaMode = aaValues[r_antiAliasing.GetInteger()];
 

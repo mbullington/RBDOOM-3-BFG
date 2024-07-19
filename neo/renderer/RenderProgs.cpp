@@ -288,14 +288,6 @@ void idRenderProgManager::Init() {
       {BUILTIN_HDR_DEBUG, "builtin/post/tonemap", "_debug", BIT(HDR_DEBUG),
        false, SHADER_STAGE_DEFAULT, LAYOUT_DRAW_VERT},
 
-      {BUILTIN_SMAA_EDGE_DETECTION, "builtin/post/SMAA_edge_detection", "", 0,
-       false, SHADER_STAGE_DEFAULT, LAYOUT_DRAW_VERT},
-      {BUILTIN_SMAA_BLENDING_WEIGHT_CALCULATION,
-       "builtin/post/SMAA_blending_weight_calc", "", 0, false,
-       SHADER_STAGE_DEFAULT, LAYOUT_DRAW_VERT},
-      {BUILTIN_SMAA_NEIGHBORHOOD_BLENDING, "builtin/post/SMAA_final", "", 0,
-       false, SHADER_STAGE_DEFAULT, LAYOUT_DRAW_VERT},
-
       // RB end
       {BUILTIN_STEREO_DEGHOST, "builtin/VR/stereoDeGhost", "", 0, false,
        SHADER_STAGE_DEFAULT, LAYOUT_DRAW_VERT},
