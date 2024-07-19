@@ -480,10 +480,6 @@ class idRenderProgManager {
 
   void BindShader_Brightpass() { BindShader_Builtin(BUILTIN_BRIGHTPASS); }
 
-  void BindShader_HDRGlareChromatic() {
-    BindShader_Builtin(BUILTIN_HDR_GLARE_CHROMATIC);
-  }
-
   void BindShader_HDRDebug() { BindShader_Builtin(BUILTIN_HDR_DEBUG); }
 
 #if 0
@@ -635,7 +631,6 @@ class idRenderProgManager {
     BUILTIN_SCREEN,
     BUILTIN_TONEMAP,
     BUILTIN_BRIGHTPASS,
-    BUILTIN_HDR_GLARE_CHROMATIC,
     BUILTIN_HDR_DEBUG,
 
     // RB end

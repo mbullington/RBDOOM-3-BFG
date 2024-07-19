@@ -283,8 +283,6 @@ void idRenderProgManager::Init() {
        SHADER_STAGE_DEFAULT, LAYOUT_DRAW_VERT},
       {BUILTIN_BRIGHTPASS, "builtin/post/tonemap", "_brightpass",
        BIT(BRIGHTPASS), false, SHADER_STAGE_DEFAULT, LAYOUT_DRAW_VERT},
-      {BUILTIN_HDR_GLARE_CHROMATIC, "builtin/post/hdr_glare_chromatic", "", 0,
-       false, SHADER_STAGE_DEFAULT, LAYOUT_DRAW_VERT},
       {BUILTIN_HDR_DEBUG, "builtin/post/tonemap", "_debug", BIT(HDR_DEBUG),
        false, SHADER_STAGE_DEFAULT, LAYOUT_DRAW_VERT},
 

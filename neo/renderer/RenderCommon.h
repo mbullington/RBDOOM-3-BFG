@@ -1309,7 +1309,6 @@ extern idCVar r_hdrKey;
 extern idCVar r_hdrContrastDynamicThreshold;
 extern idCVar r_hdrContrastStaticThreshold;
 extern idCVar r_hdrContrastOffset;
-extern idCVar r_hdrGlarePasses;
 extern idCVar r_hdrDebug;
 
 extern idCVar r_ldrContrastThreshold;

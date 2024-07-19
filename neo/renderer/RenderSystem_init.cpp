@@ -572,9 +572,6 @@ idCVar r_hdrContrastStaticThreshold(
     "glares");
 idCVar r_hdrContrastOffset("r_hdrContrastOffset", "100",
                            CVAR_RENDERER | CVAR_FLOAT, "");
-idCVar r_hdrGlarePasses("r_hdrGlarePasses", "8", CVAR_RENDERER | CVAR_INTEGER,
-                        "how many times the bloom blur is rendered offscreen. "
-                        "number should be even");
 idCVar r_hdrDebug("r_hdrDebug", "0", CVAR_RENDERER | CVAR_FLOAT,
                   "show scene luminance as heat map");
 
