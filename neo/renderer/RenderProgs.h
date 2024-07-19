@@ -450,8 +450,6 @@ class idRenderProgManager {
 
   void BindShader_BinkGUI() { BindShader_Builtin(BUILTIN_BINK_GUI); }
 
-  void BindShader_MotionBlur() { BindShader_Builtin(BUILTIN_MOTION_BLUR); }
-
   // RB end
 
   // the joints buffer should only be bound for vertex programs that use joints
@@ -578,7 +576,6 @@ class idRenderProgManager {
                         // conversion for testVideo cmd
     BUILTIN_BINK_GUI,
     BUILTIN_STEREO_INTERLACE,
-    BUILTIN_MOTION_BLUR,
 
     MAX_BUILTINS
   };

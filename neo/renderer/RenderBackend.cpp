@@ -49,9 +49,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 idCVar r_drawEyeColor(
     "r_drawEyeColor", "0", CVAR_RENDERER | CVAR_BOOL,
     "Draw a colored box, red = left eye, blue = right eye, grey = non-stereo");
-idCVar r_motionBlur("r_motionBlur", "0",
-                    CVAR_RENDERER | CVAR_INTEGER | CVAR_ARCHIVE,
-                    "1 - 5, log2 of the number of motion blur samples");
 idCVar r_forceZPassStencilShadows(
     "r_forceZPassStencilShadows", "0", CVAR_RENDERER | CVAR_BOOL,
     "force Z-pass rendering for performance testing");
@@ -3792,17 +3789,6 @@ void idRenderBackend::DrawViewInternal(const viewDef_t* _viewDef,
   DrawInteractions(_viewDef);
 
   //-------------------------------------------------
-  // capture the depth for the motion blur before rendering any post process
-  // surfaces that may contribute to the depth
-  //-------------------------------------------------
-  // TODO(mbullington): Doesn't work with HDR?
-  // if ((r_motionBlur.GetInteger() > 0) && !r_useHDR.GetBool()) {
-  //   const idScreenRect& viewport = viewDef->viewport;
-  //   globalImages->currentDepthImage->CopyDepthbuffer(
-  //       viewport.x1, viewport.y1, viewport.GetWidth(), viewport.GetHeight());
-  // }
-
-  //-------------------------------------------------
   // now draw any non-light dependent shading passes
   //-------------------------------------------------
   int processed = 0;
@@ -3894,117 +3880,6 @@ void idRenderBackend::DrawViewInternal(const viewDef_t* _viewDef,
 
 /*
 ==================
-RB_MotionBlur
-
-Experimental feature
-==================
-*/
-void idRenderBackend::MotionBlur() {
-  if (!viewDef->viewEntitys) {
-    // 3D views only
-    return;
-  }
-  if (r_motionBlur.GetInteger() <= 0) {
-    return;
-  }
-  if (viewDef->isSubview) {
-    return;
-  }
-
-  GL_CheckErrors();
-
-  // clear the alpha buffer and draw only the hands + weapon into it so
-  // we can avoid blurring them
-  GL_State(GLS_COLORMASK | GLS_DEPTHMASK);
-
-// FIXME
-#if !defined(USE_VULKAN)
-  glClearColor(0, 0, 0, 1);
-  glClear(GL_COLOR_BUFFER_BIT);
-
-#endif
-
-  GL_Color(0, 0, 0, 0);
-  GL_SelectTexture(0);
-  globalImages->blackImage->Bind();
-  currentSpace = NULL;
-
-  drawSurf_t** drawSurfs = (drawSurf_t**)&viewDef->drawSurfs[0];
-  for (int surfNum = 0; surfNum < viewDef->numDrawSurfs; surfNum++) {
-    const drawSurf_t* surf = drawSurfs[surfNum];
-
-    if (!surf->space->weaponDepthHack && !surf->space->skipMotionBlur &&
-        !surf->material->HasSubview()) {
-      // Apply motion blur to this object
-      continue;
-    }
-
-    const idMaterial* shader = surf->material;
-    if (shader->Coverage() == MC_TRANSLUCENT) {
-      // muzzle flash, etc
-      continue;
-    }
-
-    // set mvp matrix
-    if (surf->space != currentSpace) {
-      RB_SetMVP(surf->space->mvp);
-      currentSpace = surf->space;
-    }
-
-    // this could just be a color, but we don't have a skinned color-only prog
-    if (surf->jointCache) {
-      renderProgManager.BindShader_TextureVertexColorSkinned();
-    } else {
-      renderProgManager.BindShader_TextureVertexColor();
-    }
-
-    // draw it solid
-    DrawElementsWithCounters(surf);
-  }
-
-  GL_State(GLS_DEPTHFUNC_ALWAYS);
-
-  // copy off the color buffer and the depth buffer for the motion blur prog
-  // we use the viewport dimensions for copying the buffers in case resolution
-  // scaling is enabled.
-  const idScreenRect& viewport = viewDef->viewport;
-  globalImages->currentRenderImage->CopyFramebuffer(
-      viewport.x1, viewport.y1, viewport.GetWidth(), viewport.GetHeight());
-
-  // in stereo rendering, each eye needs to get a separate previous frame mvp
-  int mvpIndex = (viewDef->renderView.viewEyeBuffer == 1) ? 1 : 0;
-
-  // derive the matrix to go from current pixels to previous frame pixels
-  idRenderMatrix inverseMVP;
-  idRenderMatrix::Inverse(viewDef->worldSpace.mvp, inverseMVP);
-
-  idRenderMatrix motionMatrix;
-  idRenderMatrix::Multiply(prevMVP[mvpIndex], inverseMVP, motionMatrix);
-
-  prevMVP[mvpIndex] = viewDef->worldSpace.mvp;
-
-  RB_SetMVP(motionMatrix);
-
-  GL_State(GLS_DEPTHFUNC_ALWAYS | GLS_CULL_TWOSIDED);
-
-  renderProgManager.BindShader_MotionBlur();
-
-  // let the fragment program know how many samples we are going to use
-  idVec4 samples((float)(1 << r_motionBlur.GetInteger()));
-  SetFragmentParm(RENDERPARM_OVERBRIGHT, samples.ToFloatPtr());
-
-  GL_SelectTexture(0);
-  globalImages->currentRenderImage->Bind();
-
-  GL_SelectTexture(1);
-  globalImages->currentDepthImage->Bind();
-
-  DrawElementsWithCounters(&unitSquareSurface);
-  GL_CheckErrors();
-}
-
-/*
-==================
 idRenderBackend::DrawView
 
 StereoEye will always be 0 in mono modes, or -1 / 1 in stereo modes.
@@ -4049,8 +3924,6 @@ void idRenderBackend::DrawView(const void* data, const int stereoEye) {
 
   // render the scene
   DrawViewInternal(cmd->viewDef, stereoEye);
-
-  MotionBlur();
 
   // restore the context for 2D drawing if we were stubbing it out
   // RB: not really needed

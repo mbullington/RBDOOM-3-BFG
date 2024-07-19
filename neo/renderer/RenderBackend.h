@@ -364,8 +364,6 @@ class idRenderBackend {
 
   void DrawScreenSpaceGlobalIllumination(const viewDef_t* _viewDef);
 
-  // Experimental feature
-  void MotionBlur();
   void PostProcess(const void* data);
 
  private:

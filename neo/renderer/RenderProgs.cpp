@@ -253,8 +253,6 @@ void idRenderProgManager::Init() {
        SHADER_STAGE_DEFAULT, LAYOUT_DRAW_VERT},
       {BUILTIN_STEREO_INTERLACE, "builtin/VR/stereoInterlace", "", 0, false,
        SHADER_STAGE_DEFAULT, LAYOUT_DRAW_VERT},
-      {BUILTIN_MOTION_BLUR, "builtin/post/motionBlur", "", 0, false,
-       SHADER_STAGE_DEFAULT, LAYOUT_DRAW_VERT},
   };
   int numBuiltins = sizeof(builtins) / sizeof(builtins[0]);
 
