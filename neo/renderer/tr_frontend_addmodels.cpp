@@ -66,12 +66,7 @@ idCVar r_cullDynamicLightTriangles(
 idCVar r_forceShadowCaps("r_forceShadowCaps", "0", CVAR_RENDERER | CVAR_BOOL,
                          "0 = skip rendering shadow caps if view is outside "
                          "shadow volume, 1 = always render shadow caps");
-// RB begin
-idCVar r_forceShadowMapsOnAlphaTestedSurfaces(
-    "r_forceShadowMapsOnAlphaTestedSurfaces", "1", CVAR_RENDERER | CVAR_BOOL,
-    "0 = same shadowing as with stencil shadows, 1 = ignore noshadows for "
-    "alpha tested materials");
-// RB end
+
 // foresthale 2014-11-24: cvar to control the material lod flags - this is the
 // distance at which a mesh switches from lod1 to lod2, where lod3 will appear
 // at this distance *2, lod4 at *4, and persistentLOD keyword will disable the
@@ -921,7 +916,6 @@ void R_AddSingleModel(viewEntity_t* vEntity) {
               // surfaces with noShadows material flag when using shadow volumes
               if (r_cullDynamicLightTriangles.GetBool() &&
                   !r_skipDynamicShadows.GetBool() &&
-                  !r_useShadowMapping.GetBool() &&
                   shader->SurfaceCastsShadow()) {
                 vertCacheHandle_t lightIndexCache =
                     vertexCache.AllocIndex(NULL, lightDrawSurf->numIndexes);
@@ -1024,46 +1018,16 @@ void R_AddSingleModel(viewEntity_t* vEntity) {
       //--------------------------
 
 #if 1
-      if (!shader->SurfaceCastsShadow() &&
-          !(r_useShadowMapping.GetBool() &&
-            r_forceShadowMapsOnAlphaTestedSurfaces.GetBool() &&
-            shader->Coverage() == MC_PERFORATED)) {
+      if (!shader->SurfaceCastsShadow()) {
         continue;
       }
 #else
       // Steel Storm 2 behaviour - this destroys many alpha tested shadows in
       // vanilla BFG
 
-      // motorsep 11-08-2014; if r_forceShadowMapsOnAlphaTestedSurfaces is 0
-      // when shadow mapping is on, don't render shadows from all alphaTest
-      // surfaces. Useful as global performance booster for old GPUs to disable
-      // shadows from grass/foliage/etc.
-      if (r_useShadowMapping.GetBool()) {
-        if (shader->Coverage() == MC_PERFORATED) {
-          if (!r_forceShadowMapsOnAlphaTestedSurfaces.GetBool()) {
-            continue;
-          }
-        }
-      }
-
       // if material has "noShadows" global key
       if (!shader->SurfaceCastsShadow()) {
-        // motorsep 11-08-2014; if r_forceShadowMapsOnAlphaTestedSurfaces is 1
-        // when shadow mapping is on, check if a surface IS NOT alphaTested and
-        // has "noShadows" global key; or if a surface IS alphaTested and has
-        // "noShadows" global key; if either is true, don't make surfaces cast
-        // shadow maps.
-        if (r_useShadowMapping.GetBool()) {
-          if (shader->Coverage() != MC_PERFORATED &&
-              shader->TestMaterialFlag(MF_NOSHADOWS)) {
-            continue;
-          } else if (shader->Coverage() == MC_PERFORATED &&
-                     shader->TestMaterialFlag(MF_NOSHADOWS)) {
-            continue;
-          }
-        } else {
-          continue;
-        }
+        continue;
       }
 #endif
 
@@ -1077,9 +1041,7 @@ void R_AddSingleModel(viewEntity_t* vEntity) {
 
       // if the static shadow does not have any shadows
       if (surfInter != NULL && surfInter->numShadowIndexes == 0) {
-        if (!r_useShadowMapping.GetBool()) {
-          continue;
-        }
+        continue;
       }
 
       // some entities, like view weapons, don't cast any shadows
@@ -1092,86 +1054,6 @@ void R_AddSingleModel(viewEntity_t* vEntity) {
           entityDef->parms.suppressShadowInLightID == lightDef->parms.lightId) {
         continue;
       }
-
-      // RB begin
-      if (r_useShadowMapping.GetBool()) {
-        // if( addInteractions && surfaceDirectlyVisible &&
-        // shader->ReceivesLighting() )
-        {
-          // static interactions can commonly find that no triangles from a
-          // surface contact the light, even when the total model does
-          if (surfInter == NULL || surfInter->lightTrisIndexCache > 0) {
-            // create a drawSurf for this interaction
-            drawSurf_t* shadowDrawSurf = (drawSurf_t*)R_FrameAlloc(
-                sizeof(*shadowDrawSurf), FRAME_ALLOC_DRAW_SURFACE);
-
-            if (surfInter != NULL) {
-              // optimized static interaction
-              shadowDrawSurf->numIndexes = surfInter->numLightTrisIndexes;
-              shadowDrawSurf->indexCache = surfInter->lightTrisIndexCache;
-            } else {
-              // make sure we have an ambient cache and all necessary normals /
-              // tangents
-              if (!vertexCache.CacheIsCurrent(tri->indexCache)) {
-                tri->indexCache =
-                    vertexCache.AllocIndex(tri->indexes, tri->numIndexes);
-              }
-
-              // throw the entire source surface at it without any per-triangle
-              // culling
-              shadowDrawSurf->numIndexes = tri->numIndexes;
-              shadowDrawSurf->indexCache = tri->indexCache;
-            }
-
-            if (!vertexCache.CacheIsCurrent(tri->ambientCache)) {
-              // we are going to use it for drawing, so make sure we have the
-              // tangents and normals
-              if (shader->ReceivesLighting() && !tri->tangentsCalculated) {
-                assert(tri->staticModelWithJoints == NULL);
-                R_DeriveTangents(tri);
-
-                // RB: this was hit by parametric particle models ..
-                // assert( false );	// this should no longer be hit
-                // RB end
-              }
-              tri->ambientCache =
-                  vertexCache.AllocVertex(tri->verts, tri->numVerts);
-            }
-
-            shadowDrawSurf->ambientCache = tri->ambientCache;
-            shadowDrawSurf->shadowCache = 0;
-            shadowDrawSurf->frontEndGeo = tri;
-            shadowDrawSurf->space = vEntity;
-            shadowDrawSurf->material = shader;
-            shadowDrawSurf->extraGLState = 0;
-            shadowDrawSurf->scissorRect =
-                vLight->scissorRect;  // interactionScissor;
-            shadowDrawSurf->sort = 0.0f;
-            shadowDrawSurf->renderZFail = 0;
-            // shadowDrawSurf->shaderRegisters = baseDrawSurf->shaderRegisters;
-
-            if (shader->Coverage() == MC_PERFORATED) {
-              R_SetupDrawSurfShader(shadowDrawSurf, shader, renderEntity);
-            }
-
-            R_SetupDrawSurfJoints(shadowDrawSurf, tri, shader);
-
-            // determine which linked list to add the shadow surface to
-
-            // shadowDrawSurf->linkChain = shader->TestMaterialFlag(
-            // MF_NOSELFSHADOW ) ? &vLight->localShadows :
-            // &vLight->globalShadows;
-
-            shadowDrawSurf->linkChain = &vLight->globalShadows;
-            shadowDrawSurf->nextOnLight = vEntity->drawSurfs;
-
-            vEntity->drawSurfs = shadowDrawSurf;
-          }
-        }
-
-        continue;
-      }
-      // RB end
 
       if (lightDef->parms.prelightModel && lightDef->lightHasMoved == false &&
           entityDef->parms.hModel->IsStaticWorldModel() &&
@@ -1202,7 +1084,7 @@ void R_AddSingleModel(viewEntity_t* vEntity) {
             SHADOWVOLUME_DONE;  // assume the shadow volume is done in case
                                 // r_skipStaticShadows is set
 
-        if (!r_skipStaticShadows.GetBool() && !r_useShadowMapping.GetBool()) {
+        if (!r_skipStaticShadows.GetBool()) {
           staticShadowVolumeParms_t* staticShadowParms =
               (staticShadowVolumeParms_t*)R_FrameAlloc(
                   sizeof(staticShadowParms[0]),
@@ -1277,7 +1159,7 @@ void R_AddSingleModel(viewEntity_t* vEntity) {
         // if the index cache was successfully allocated then setup the parms to
         // create a shadow volume in parallel
         if (vertexCache.CacheIsCurrent(shadowDrawSurf->indexCache) &&
-            !r_skipDynamicShadows.GetBool() && !r_useShadowMapping.GetBool()) {
+            !r_skipDynamicShadows.GetBool()) {
           // if the parms were not already allocated for culling interaction
           // triangles to the light frustum
           if (dynamicShadowParms == NULL) {
@@ -1440,8 +1322,7 @@ void R_AddModels() {
   //-------------------------------------------------
   // Kick off jobs to setup static and dynamic shadow volumes.
   //-------------------------------------------------
-  if ((r_skipStaticShadows.GetBool() && r_skipDynamicShadows.GetBool()) ||
-      r_useShadowMapping.GetBool()) {
+  if ((r_skipStaticShadows.GetBool() && r_skipDynamicShadows.GetBool())) {
     // no shadow volumes were chained to any entity, all are in DONE state, we
     // don't need to Submit() or Wait()
   } else {

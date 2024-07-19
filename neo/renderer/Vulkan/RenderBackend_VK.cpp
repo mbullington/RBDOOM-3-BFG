@@ -2412,11 +2412,6 @@ See if some cvars that we watch have changed
 =============
 */
 void idRenderBackend::CheckCVars() {
-  // TODO
-  if (r_useShadowMapping.GetBool()) {
-    r_useShadowMapping.SetBool(false);
-  }
-
   /*
   // gamma stuff
   if( r_gamma.IsModified() || r_brightness.IsModified() )

@@ -330,29 +330,6 @@ class idRenderProgManager {
   }
 
   // RB begin
-  void BindShader_Interaction_ShadowMapping_Spot() {
-    BindShader_Builtin(BUILTIN_INTERACTION_SHADOW_MAPPING_SPOT);
-  }
-
-  void BindShader_Interaction_ShadowMapping_Spot_Skinned() {
-    BindShader_Builtin(BUILTIN_INTERACTION_SHADOW_MAPPING_SPOT_SKINNED);
-  }
-
-  void BindShader_Interaction_ShadowMapping_Point() {
-    BindShader_Builtin(BUILTIN_INTERACTION_SHADOW_MAPPING_POINT);
-  }
-
-  void BindShader_Interaction_ShadowMapping_Point_Skinned() {
-    BindShader_Builtin(BUILTIN_INTERACTION_SHADOW_MAPPING_POINT_SKINNED);
-  }
-
-  void BindShader_Interaction_ShadowMapping_Parallel() {
-    BindShader_Builtin(BUILTIN_INTERACTION_SHADOW_MAPPING_PARALLEL);
-  }
-
-  void BindShader_Interaction_ShadowMapping_Parallel_Skinned() {
-    BindShader_Builtin(BUILTIN_INTERACTION_SHADOW_MAPPING_PARALLEL_SKINNED);
-  }
 
   // PBR variantes
 
@@ -373,29 +350,6 @@ class idRenderProgManager {
   }
 
   // RB begin
-  void BindShader_PBR_Interaction_ShadowMapping_Spot() {
-    BindShader_Builtin(BUILTIN_PBR_INTERACTION_SHADOW_MAPPING_SPOT);
-  }
-
-  void BindShader_PBR_Interaction_ShadowMapping_Spot_Skinned() {
-    BindShader_Builtin(BUILTIN_PBR_INTERACTION_SHADOW_MAPPING_SPOT_SKINNED);
-  }
-
-  void BindShader_PBR_Interaction_ShadowMapping_Point() {
-    BindShader_Builtin(BUILTIN_PBR_INTERACTION_SHADOW_MAPPING_POINT);
-  }
-
-  void BindShader_PBR_Interaction_ShadowMapping_Point_Skinned() {
-    BindShader_Builtin(BUILTIN_PBR_INTERACTION_SHADOW_MAPPING_POINT_SKINNED);
-  }
-
-  void BindShader_PBR_Interaction_ShadowMapping_Parallel() {
-    BindShader_Builtin(BUILTIN_PBR_INTERACTION_SHADOW_MAPPING_PARALLEL);
-  }
-
-  void BindShader_PBR_Interaction_ShadowMapping_Parallel_Skinned() {
-    BindShader_Builtin(BUILTIN_PBR_INTERACTION_SHADOW_MAPPING_PARALLEL_SKINNED);
-  }
 
   void BindShader_DebugLightGrid() {
     BindShader_Builtin(BUILTIN_DEBUG_LIGHTGRID);
@@ -498,9 +452,6 @@ class idRenderProgManager {
 
   void BindShader_MotionBlur() { BindShader_Builtin(BUILTIN_MOTION_BLUR); }
 
-  void BindShader_DebugShadowMap() {
-    BindShader_Builtin(BUILTIN_DEBUG_SHADOWMAP);
-  }
   // RB end
 
   // the joints buffer should only be bound for vertex programs that use joints
@@ -585,24 +536,10 @@ class idRenderProgManager {
     BUILTIN_INTERACTION_AMBIENT,
     BUILTIN_INTERACTION_AMBIENT_SKINNED,
     // RB begin
-    BUILTIN_INTERACTION_SHADOW_MAPPING_SPOT,
-    BUILTIN_INTERACTION_SHADOW_MAPPING_SPOT_SKINNED,
-    BUILTIN_INTERACTION_SHADOW_MAPPING_POINT,
-    BUILTIN_INTERACTION_SHADOW_MAPPING_POINT_SKINNED,
-    BUILTIN_INTERACTION_SHADOW_MAPPING_PARALLEL,
-    BUILTIN_INTERACTION_SHADOW_MAPPING_PARALLEL_SKINNED,
-
     BUILTIN_PBR_INTERACTION,
     BUILTIN_PBR_INTERACTION_SKINNED,
     BUILTIN_PBR_INTERACTION_AMBIENT,
     BUILTIN_PBR_INTERACTION_AMBIENT_SKINNED,
-
-    BUILTIN_PBR_INTERACTION_SHADOW_MAPPING_SPOT,
-    BUILTIN_PBR_INTERACTION_SHADOW_MAPPING_SPOT_SKINNED,
-    BUILTIN_PBR_INTERACTION_SHADOW_MAPPING_POINT,
-    BUILTIN_PBR_INTERACTION_SHADOW_MAPPING_POINT_SKINNED,
-    BUILTIN_PBR_INTERACTION_SHADOW_MAPPING_PARALLEL,
-    BUILTIN_PBR_INTERACTION_SHADOW_MAPPING_PARALLEL_SKINNED,
 
     BUILTIN_DEBUG_LIGHTGRID,
     BUILTIN_DEBUG_LIGHTGRID_SKINNED,
@@ -642,8 +579,6 @@ class idRenderProgManager {
     BUILTIN_BINK_GUI,
     BUILTIN_STEREO_INTERLACE,
     BUILTIN_MOTION_BLUR,
-
-    BUILTIN_DEBUG_SHADOWMAP,
 
     MAX_BUILTINS
   };

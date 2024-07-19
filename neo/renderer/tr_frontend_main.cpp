@@ -56,7 +56,7 @@ idFrameData smpFrameData[NUM_FRAME_DATA];
 idFrameData* frameData;
 unsigned int smpFrame;
 
-//#define TRACK_FRAME_ALLOCS
+// #define TRACK_FRAME_ALLOCS
 
 #if defined(TRACK_FRAME_ALLOCS)
 idSysInterlockedInteger frameAllocTypeCount[FRAME_ALLOC_MAX];
@@ -381,70 +381,6 @@ static void R_SortDrawSurfs(drawSurf_t** drawSurfs, const int numDrawSurfs) {
 #endif
 }
 
-// RB begin
-static void R_SetupSplitFrustums(viewDef_t* viewDef) {
-  idVec3 planeOrigin;
-
-  const float zNearStart = (viewDef->renderView.cramZNear)
-                               ? (r_znear.GetFloat() * 0.25f)
-                               : r_znear.GetFloat();
-  float zFarEnd = 10000;
-
-  float zNear = zNearStart;
-  float zFar = zFarEnd;
-
-  float lambda = r_shadowMapSplitWeight.GetFloat();
-  float ratio = zFarEnd / zNearStart;
-
-  for (int i = 0; i < 6; i++) {
-    tr.viewDef->frustumSplitDistances[i] = idMath::INFINITUM;
-  }
-
-  for (int i = 1; i <= (r_shadowMapSplits.GetInteger() + 1) && i < MAX_FRUSTUMS;
-       i++) {
-    float si = i / (float)(r_shadowMapSplits.GetInteger() + 1);
-
-    if (i > FRUSTUM_CASCADE1) {
-      zNear = zFar - (zFar * 0.005f);
-    }
-
-    zFar = 1.005f * lambda * (zNearStart * powf(ratio, si)) +
-           (1 - lambda) * (zNearStart + (zFarEnd - zNearStart) * si);
-
-    if (i <= r_shadowMapSplits.GetInteger()) {
-      tr.viewDef->frustumSplitDistances[i - 1] = zFar;
-    }
-
-    float projectionMatrix[16];
-    R_SetupProjectionMatrix2(tr.viewDef, zNear, zFar, projectionMatrix);
-
-    // setup render matrices for faster culling
-    idRenderMatrix projectionRenderMatrix;
-    idRenderMatrix::Transpose(*(idRenderMatrix*)projectionMatrix,
-                              projectionRenderMatrix);
-    idRenderMatrix viewRenderMatrix;
-    idRenderMatrix::Transpose(
-        *(idRenderMatrix*)tr.viewDef->worldSpace.modelViewMatrix,
-        viewRenderMatrix);
-    idRenderMatrix::Multiply(projectionRenderMatrix, viewRenderMatrix,
-                             tr.viewDef->frustumMVPs[i]);
-
-    // the planes of the view frustum are needed for portal visibility culling
-    idRenderMatrix::GetFrustumPlanes(tr.viewDef->frustums[i],
-                                     tr.viewDef->frustumMVPs[i], false, true);
-
-    // the DOOM 3 frustum planes point outside the frustum
-    for (int j = 0; j < 6; j++) {
-      tr.viewDef->frustums[i][j] = -tr.viewDef->frustums[i][j];
-    }
-
-    // remove the Z-near to avoid portals from being near clipped
-    if (i == FRUSTUM_CASCADE1) {
-      tr.viewDef->frustums[i][4][3] -= r_znear.GetFloat();
-    }
-  }
-}
-
 class idSort_CompareEnvprobe
     : public idSort_Quick<RenderEnvprobeLocal*, idSort_CompareEnvprobe> {
   idVec3 viewOrigin;
@@ -606,10 +542,6 @@ void R_RenderView(viewDef_t* parms) {
   }
   // remove the Z-near to avoid portals from being near clipped
   tr.viewDef->frustums[FRUSTUM_PRIMARY][4][3] -= r_znear.GetFloat();
-
-  // RB begin
-  R_SetupSplitFrustums(tr.viewDef);
-  // RB end
 
   // identify all the visible portal areas, and create view lights and view
   // entities for all the the entityDefs and lightDefs that are in the visible

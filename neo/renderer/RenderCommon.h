@@ -103,15 +103,11 @@ struct viewEntity_t;
 struct viewLight_t;
 struct viewEnvprobe_t;
 
-static const int MAX_SHADOWMAP_RESOLUTIONS = 5;
 static const int MAX_BLOOM_BUFFERS = 2;
 
 static const int ENVPROBE_CAPTURE_SIZE = 256;
 static const int RADIANCE_OCTAHEDRON_SIZE = 512;
 static const int IRRADIANCE_OCTAHEDRON_SIZE = 30 + 2;
-
-static int shadowMapResolutions[MAX_SHADOWMAP_RESOLUTIONS] = {2048, 1024, 512,
-                                                              512, 256};
 
 // drawSurf_t structures command the back end to render surfaces
 // a given srfTriangles_t may be used with multiple viewEntity_t,
@@ -436,7 +432,6 @@ struct viewLight_t {
                     // sense of this, because points are way more common)
   bool parallel;    // lightCenter gives the direction to the light at infinity
   idVec3 lightCenter;  // offset the lighting direction for shading and
-  int shadowLOD;       // level of detail for shadowmap selection
   // RB end
   idRenderMatrix
       inverseBaseLightProject;  // the matrix for deforming the
@@ -1153,8 +1148,6 @@ extern idCVar r_useLightDepthBounds;  // use depth bounds test on lights to
 extern idCVar r_useShadowDepthBounds;  // use depth bounds test on individual
                                        // shadows to reduce shadow fill
 // RB begin
-extern idCVar
-    r_useShadowMapping;  // use shadow mapping instead of stencil shadows
 extern idCVar r_useSeamlessCubeMap;
 // RB end
 
@@ -1241,10 +1234,6 @@ extern idCVar r_showPortals;  // draw portal outlines in color based on passed /
                               // not passed
 extern idCVar r_showSkel;     // draw the skeleton when model animates
 extern idCVar r_showOverDraw;  // show overdraw
-// RB begin
-extern idCVar r_showShadowMaps;
-extern idCVar r_showShadowMapLODs;
-// RB end
 extern idCVar
     r_jointNameScale;  // size of joint names when r_showskel is set to 1
 extern idCVar
@@ -1284,22 +1273,6 @@ extern idCVar
 extern idCVar r_useGPUSkinning;
 
 // RB begin
-extern idCVar r_shadowMapFrustumFOV;
-extern idCVar r_shadowMapSingleSide;
-extern idCVar r_shadowMapImageSize;
-extern idCVar r_shadowMapJitterScale;
-extern idCVar r_shadowMapBiasScale;
-extern idCVar r_shadowMapRandomizeJitter;
-extern idCVar r_shadowMapSamples;
-extern idCVar r_shadowMapSplits;
-extern idCVar r_shadowMapSplitWeight;
-extern idCVar r_shadowMapLodScale;
-extern idCVar r_shadowMapLodBias;
-extern idCVar r_shadowMapPolygonFactor;
-extern idCVar r_shadowMapPolygonOffset;
-extern idCVar r_shadowMapOccluderFacing;
-extern idCVar r_shadowMapRegularDepthBiasScale;
-extern idCVar r_shadowMapSunDepthBiasScale;
 
 extern idCVar r_hdrAutoExposure;
 extern idCVar r_hdrAdaptionRate;

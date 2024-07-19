@@ -291,10 +291,6 @@ r_showLights 3	: also draw edges of each volume
 */
 void idRenderBackend::DBG_ShowLights() {}
 
-// RB begin
-void idRenderBackend::DBG_ShowShadowMapLODs() {}
-// RB end
-
 /*
 =====================
 idRenderBackend::DBG_ShowPortals
@@ -552,10 +548,6 @@ void idRenderBackend::DBG_TestImage() {
   // Draw!
   DrawElementsWithCounters(&testImageSurface);
 }
-
-// RB begin
-void idRenderBackend::DBG_ShowShadowMaps() {}
-// RB end
 
 /*
 =================

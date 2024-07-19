@@ -352,8 +352,6 @@ class idRenderBackend {
 
   // RB
   void AmbientPass(const drawSurf_t* const* drawSurfs, int numDrawSurfs);
-  void ShadowMapPass(const drawSurf_t* drawSurfs, const viewLight_t* vLight,
-                     int side);
 
   void StencilShadowPass(const drawSurf_t* drawSurfs,
                          const viewLight_t* vLight);
@@ -467,7 +465,6 @@ class idRenderBackend {
   void DBG_ShowLights();
   void DBG_ShowLightGrid();      // RB
   void DBG_ShowViewEnvprobes();  // RB
-  void DBG_ShowShadowMapLODs();  // RB
   void DBG_ShowPortals();
   void DBG_ShowDebugText();
   void DBG_ShowDebugLines();
@@ -477,7 +474,6 @@ class idRenderBackend {
   void DBG_TestGamma();
   void DBG_TestGammaBias();
   void DBG_TestImage();
-  void DBG_ShowShadowMaps();  // RB
   void DBG_ShowTrace(drawSurf_t** drawSurfs, int numDrawSurfs);
   void DBG_RenderDebugTools(drawSurf_t** drawSurfs, int numDrawSurfs);
 

@@ -167,29 +167,6 @@ void idRenderProgManager::Init() {
        "builtin/lighting/interactionAmbient_skinned", "", BIT(USE_GPU_SKINNING),
        true, SHADER_STAGE_DEFAULT, LAYOUT_DRAW_VERT},
 
-      {BUILTIN_INTERACTION_SHADOW_MAPPING_SPOT,
-       "builtin/lighting/interactionSM", "", 0, false, SHADER_STAGE_DEFAULT,
-       LAYOUT_DRAW_VERT},
-      {BUILTIN_INTERACTION_SHADOW_MAPPING_SPOT_SKINNED,
-       "builtin/lighting/interactionSM", "_skinned", BIT(USE_GPU_SKINNING),
-       true, SHADER_STAGE_DEFAULT, LAYOUT_DRAW_VERT},
-
-      {BUILTIN_INTERACTION_SHADOW_MAPPING_POINT,
-       "builtin/lighting/interactionSM", "_point", BIT(LIGHT_POINT), false,
-       SHADER_STAGE_DEFAULT, LAYOUT_DRAW_VERT},
-      {BUILTIN_INTERACTION_SHADOW_MAPPING_POINT_SKINNED,
-       "builtin/lighting/interactionSM", "_point_skinned",
-       BIT(USE_GPU_SKINNING) | BIT(LIGHT_POINT), true, SHADER_STAGE_DEFAULT,
-       LAYOUT_DRAW_VERT},
-
-      {BUILTIN_INTERACTION_SHADOW_MAPPING_PARALLEL,
-       "builtin/lighting/interactionSM", "_parallel", BIT(LIGHT_PARALLEL),
-       false, SHADER_STAGE_DEFAULT, LAYOUT_DRAW_VERT},
-      {BUILTIN_INTERACTION_SHADOW_MAPPING_PARALLEL_SKINNED,
-       "builtin/lighting/interactionSM", "_parallel_skinned",
-       BIT(USE_GPU_SKINNING) | BIT(LIGHT_PARALLEL), true, SHADER_STAGE_DEFAULT,
-       LAYOUT_DRAW_VERT},
-
       // PBR variants
       {BUILTIN_PBR_INTERACTION, "builtin/lighting/interaction", "_PBR",
        BIT(USE_PBR), false, SHADER_STAGE_DEFAULT, LAYOUT_DRAW_VERT},
@@ -202,32 +179,6 @@ void idRenderProgManager::Init() {
       {BUILTIN_PBR_INTERACTION_AMBIENT_SKINNED,
        "builtin/lighting/interactionAmbient_skinned", "_PBR", BIT(USE_PBR),
        true, SHADER_STAGE_DEFAULT, LAYOUT_DRAW_VERT},
-
-      {BUILTIN_PBR_INTERACTION_SHADOW_MAPPING_SPOT,
-       "builtin/lighting/interactionSM", "_PBR", BIT(USE_PBR), false,
-       SHADER_STAGE_DEFAULT, LAYOUT_DRAW_VERT},
-      {BUILTIN_PBR_INTERACTION_SHADOW_MAPPING_SPOT_SKINNED,
-       "builtin/lighting/interactionSM", "_skinned_PBR",
-       BIT(USE_GPU_SKINNING) | BIT(USE_PBR), true, SHADER_STAGE_DEFAULT,
-       LAYOUT_DRAW_VERT},
-
-      {BUILTIN_PBR_INTERACTION_SHADOW_MAPPING_POINT,
-       "builtin/lighting/interactionSM", "_point_PBR",
-       BIT(LIGHT_POINT) | BIT(USE_PBR), false, SHADER_STAGE_DEFAULT,
-       LAYOUT_DRAW_VERT},
-      {BUILTIN_PBR_INTERACTION_SHADOW_MAPPING_POINT_SKINNED,
-       "builtin/lighting/interactionSM", "_point_skinned_PBR",
-       BIT(USE_GPU_SKINNING) | BIT(LIGHT_POINT) | BIT(USE_PBR), true,
-       SHADER_STAGE_DEFAULT, LAYOUT_DRAW_VERT},
-
-      {BUILTIN_PBR_INTERACTION_SHADOW_MAPPING_PARALLEL,
-       "builtin/lighting/interactionSM", "_parallel_PBR",
-       BIT(LIGHT_PARALLEL) | BIT(USE_PBR), false, SHADER_STAGE_DEFAULT,
-       LAYOUT_DRAW_VERT},
-      {BUILTIN_PBR_INTERACTION_SHADOW_MAPPING_PARALLEL_SKINNED,
-       "builtin/lighting/interactionSM", "_parallel_skinned_PBR",
-       BIT(USE_GPU_SKINNING) | BIT(LIGHT_PARALLEL) | BIT(USE_PBR), true,
-       SHADER_STAGE_DEFAULT, LAYOUT_DRAW_VERT},
 
       // debug stuff
       {BUILTIN_DEBUG_LIGHTGRID, "builtin/debug/lightgrid", "", 0, false,
@@ -304,11 +255,6 @@ void idRenderProgManager::Init() {
        SHADER_STAGE_DEFAULT, LAYOUT_DRAW_VERT},
       {BUILTIN_MOTION_BLUR, "builtin/post/motionBlur", "", 0, false,
        SHADER_STAGE_DEFAULT, LAYOUT_DRAW_VERT},
-
-      // RB begin
-      {BUILTIN_DEBUG_SHADOWMAP, "builtin/debug/debug_shadowmap", "", 0, false,
-       SHADER_STAGE_DEFAULT, LAYOUT_DRAW_VERT},
-      // RB end
   };
   int numBuiltins = sizeof(builtins) / sizeof(builtins[0]);
 
@@ -392,28 +338,11 @@ void idRenderProgManager::Init() {
 
     renderProgs[builtinShaders[BUILTIN_SMALL_GEOMETRY_BUFFER_SKINNED]]
         .usesJoints = true;
-    renderProgs[builtinShaders[BUILTIN_INTERACTION_SHADOW_MAPPING_SPOT_SKINNED]]
-        .usesJoints = true;
-    renderProgs
-        [builtinShaders[BUILTIN_INTERACTION_SHADOW_MAPPING_POINT_SKINNED]]
-            .usesJoints = true;
-    renderProgs
-        [builtinShaders[BUILTIN_INTERACTION_SHADOW_MAPPING_PARALLEL_SKINNED]]
-            .usesJoints = true;
 
     // PBR variants
     renderProgs[builtinShaders[BUILTIN_PBR_INTERACTION_SKINNED]].usesJoints =
         true;
     renderProgs[builtinShaders[BUILTIN_PBR_INTERACTION_AMBIENT_SKINNED]]
-        .usesJoints = true;
-    renderProgs
-        [builtinShaders[BUILTIN_PBR_INTERACTION_SHADOW_MAPPING_SPOT_SKINNED]]
-            .usesJoints = true;
-    renderProgs
-        [builtinShaders[BUILTIN_PBR_INTERACTION_SHADOW_MAPPING_POINT_SKINNED]]
-            .usesJoints = true;
-    renderProgs[builtinShaders
-                    [BUILTIN_PBR_INTERACTION_SHADOW_MAPPING_PARALLEL_SKINNED]]
         .usesJoints = true;
     // RB end
   }

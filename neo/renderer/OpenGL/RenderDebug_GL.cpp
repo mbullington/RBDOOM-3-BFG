@@ -2174,76 +2174,6 @@ void idRenderBackend::DBG_ShowLightGrid() {
   }
 }
 
-void idRenderBackend::DBG_ShowShadowMapLODs() {
-  if (!r_showShadowMapLODs.GetInteger()) {
-    return;
-  }
-
-  GL_State(GLS_DEFAULT | GLS_CULL_TWOSIDED);
-
-  renderProgManager.BindShader_Color();
-
-  common->Printf("volumes: ");  // FIXME: not in back end!
-
-  int count = 0;
-  for (viewLight_t* vLight = viewDef->viewLights; vLight != NULL;
-       vLight = vLight->next) {
-    if (!vLight->lightDef->LightCastsShadows()) {
-      continue;
-    }
-
-    count++;
-
-    // depth buffered planes
-    if (r_showShadowMapLODs.GetInteger() >= 1) {
-      GL_State(GLS_DEPTHFUNC_ALWAYS | GLS_SRCBLEND_SRC_ALPHA |
-               GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA | GLS_DEPTHMASK);
-
-      idVec4 c;
-      if (vLight->shadowLOD == 0) {
-        c = colorRed;
-      } else if (vLight->shadowLOD == 1) {
-        c = colorGreen;
-      } else if (vLight->shadowLOD == 2) {
-        c = colorBlue;
-      } else if (vLight->shadowLOD == 3) {
-        c = colorYellow;
-      } else if (vLight->shadowLOD == 4) {
-        c = colorMagenta;
-      } else if (vLight->shadowLOD == 5) {
-        c = colorCyan;
-      } else {
-        c = colorMdGrey;
-      }
-
-      c[3] = 0.25f;
-      GL_Color(c);
-
-      idRenderMatrix invProjectMVPMatrix;
-      idRenderMatrix::Multiply(viewDef->worldSpace.mvp,
-                               vLight->inverseBaseLightProject,
-                               invProjectMVPMatrix);
-      RB_SetMVP(invProjectMVPMatrix);
-      DrawElementsWithCounters(&zeroOneCubeSurface);
-    }
-
-    // non-hidden lines
-    if (r_showShadowMapLODs.GetInteger() >= 2) {
-      GL_State(GLS_DEPTHFUNC_ALWAYS | GLS_POLYMODE_LINE | GLS_DEPTHMASK);
-      GL_Color(1.0f, 1.0f, 1.0f);
-      idRenderMatrix invProjectMVPMatrix;
-      idRenderMatrix::Multiply(viewDef->worldSpace.mvp,
-                               vLight->inverseBaseLightProject,
-                               invProjectMVPMatrix);
-      RB_SetMVP(invProjectMVPMatrix);
-      DrawElementsWithCounters(&zeroOneCubeSurface);
-    }
-
-    common->Printf("%i ", vLight->lightDef->index);
-  }
-
-  common->Printf(" = %i total\n", count);
-}
 // RB end
 
 /*
@@ -3056,8 +2986,8 @@ void idRenderBackend::DBG_TestImage() {
 
   float scale[16] = {0};
   scale[0] = w;  // scale
-  scale[5] = h;  // scale			(SRS - changed h from -ve to +ve so video
-                 // plays right side up)
+  scale[5] = h;  // scale			(SRS - changed h from -ve to +ve
+                 // so video plays right side up)
   scale[12] = halfScreenWidth - (halfScreenWidth * w);  // translate
   scale[13] = halfScreenHeight - (halfScreenHeight * h) -
               h;  // translate (SRS - moved up by h)
@@ -3111,105 +3041,6 @@ void idRenderBackend::DBG_TestImage() {
   DrawElementsWithCounters(&testImageSurface);
   // DrawElementsWithCounters( &unitSquareSurface );
 }
-
-// RB begin
-void idRenderBackend::DBG_ShowShadowMaps() {
-  idImage* image = NULL;
-  int max;
-  float w, h;
-
-  if (!r_showShadowMaps.GetBool()) {
-    return;
-  }
-
-  image = globalImages->shadowImage[0];
-  if (!image) {
-    return;
-  }
-
-  // Set State
-  GL_State(GLS_DEPTHFUNC_ALWAYS | GLS_SRCBLEND_ONE | GLS_DSTBLEND_ZERO);
-
-  // Set Parms
-  float texS[4] = {1.0f, 0.0f, 0.0f, 0.0f};
-  float texT[4] = {0.0f, 1.0f, 0.0f, 0.0f};
-  renderProgManager.SetRenderParm(RENDERPARM_TEXTUREMATRIX_S, texS);
-  renderProgManager.SetRenderParm(RENDERPARM_TEXTUREMATRIX_T, texT);
-
-  float texGenEnabled[4] = {0, 0, 0, 0};
-  renderProgManager.SetRenderParm(RENDERPARM_TEXGEN_0_ENABLED, texGenEnabled);
-
-  for (int i = 0; i < (r_shadowMapSplits.GetInteger() + 1); i++) {
-    max = image->GetUploadWidth() > image->GetUploadHeight()
-              ? image->GetUploadWidth()
-              : image->GetUploadHeight();
-
-    w = 0.25 * image->GetUploadWidth() / max;
-    h = 0.25 * image->GetUploadHeight() / max;
-
-    w *= (float)renderSystem->GetHeight() / renderSystem->GetWidth();
-
-    // not really necessary but just for clarity
-    const float screenWidth = 1.0f;
-    const float screenHeight = 1.0f;
-    const float halfScreenWidth = screenWidth * 0.5f;
-    const float halfScreenHeight = screenHeight * 0.5f;
-
-    float scale[16] = {0};
-    scale[0] = w;                                           // scale
-    scale[5] = h;                                           // scale
-    scale[12] = (halfScreenWidth * w * 2.1f * i);           // translate
-    scale[13] = halfScreenHeight + (halfScreenHeight * h);  // translate
-    scale[10] = 1.0f;
-    scale[15] = 1.0f;
-
-    float ortho[16] = {0};
-    ortho[0] = 2.0f / screenWidth;
-    ortho[5] = -2.0f / screenHeight;
-    ortho[10] = -2.0f;
-    ortho[12] = -1.0f;
-    ortho[13] = 1.0f;
-    ortho[14] = -1.0f;
-    ortho[15] = 1.0f;
-
-    float finalOrtho[16];
-    R_MatrixMultiply(scale, ortho, finalOrtho);
-
-    float projMatrixTranspose[16];
-    R_MatrixTranspose(finalOrtho, projMatrixTranspose);
-    renderProgManager.SetRenderParms(RENDERPARM_MVPMATRIX_X,
-                                     projMatrixTranspose, 4);
-
-    float screenCorrectionParm[4];
-    screenCorrectionParm[0] = i;
-    screenCorrectionParm[1] = 0.0f;
-    screenCorrectionParm[2] = 0.0f;
-    screenCorrectionParm[3] = 1.0f;
-    renderProgManager.SetRenderParm(
-        RENDERPARM_SCREENCORRECTIONFACTOR,
-        screenCorrectionParm);  // rpScreenCorrectionFactor
-
-    //	glMatrixMode( GL_PROJECTION );
-    //	glLoadMatrixf( finalOrtho );
-    //	glMatrixMode( GL_MODELVIEW );
-    //	glLoadIdentity();
-
-    // Set Color
-    GL_Color(1, 1, 1, 1);
-
-    GL_SelectTexture(0);
-    image->Bind();
-    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_COMPARE_MODE, GL_NONE);
-
-    renderProgManager.BindShader_DebugShadowMap();
-
-    DrawElementsWithCounters(&testImageSurface);
-  }
-
-  glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_COMPARE_MODE,
-                  GL_COMPARE_R_TO_TEXTURE);
-}
-// RB end
 
 /*
 =================
@@ -3406,8 +3237,6 @@ void idRenderBackend::DBG_RenderDebugTools(drawSurf_t** drawSurfs,
   // RB begin
   DBG_ShowLightGrid();
   DBG_ShowViewEnvprobes();
-  DBG_ShowShadowMapLODs();
-  DBG_ShowShadowMaps();
   // RB end
 
   DBG_ShowTextureVectors(drawSurfs, numDrawSurfs);

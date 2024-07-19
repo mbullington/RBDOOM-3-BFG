@@ -441,11 +441,6 @@ idCVar r_showOverDraw("r_showOverDraw", "0", CVAR_RENDERER | CVAR_INTEGER,
                       "1 = geometry overdraw, 2 = light interaction overdraw, "
                       "3 = geometry and light interaction overdraw",
                       0, 3, idCmdSystem::ArgCompletion_Integer<0, 3>);
-// RB begin
-idCVar r_showShadowMaps("r_showShadowMaps", "0", CVAR_RENDERER | CVAR_BOOL, "");
-idCVar r_showShadowMapLODs("r_showShadowMapLODs", "0",
-                           CVAR_RENDERER | CVAR_INTEGER, "");
-// RB end
 
 idCVar r_useEntityCallbacks("r_useEntityCallbacks", "1",
                             CVAR_RENDERER | CVAR_BOOL,
@@ -498,61 +493,6 @@ idCVar r_useVirtualScreenResolution(
     CVAR_RENDERER | CVAR_BOOL | CVAR_ARCHIVE,
     "do 2D rendering at 640x480 and stretch to the current resolution");
 
-// RB: shadow mapping parameters
-#if defined(USE_VULKAN)
-idCVar r_useShadowMapping("r_useShadowMapping", "0",
-                          CVAR_RENDERER | CVAR_ROM | CVAR_STATIC | CVAR_INTEGER,
-                          "use shadow mapping instead of stencil shadows");
-#else
-idCVar r_useShadowMapping("r_useShadowMapping", "1",
-                          CVAR_RENDERER | CVAR_ARCHIVE | CVAR_INTEGER,
-                          "use shadow mapping instead of stencil shadows");
-#endif
-idCVar r_shadowMapFrustumFOV("r_shadowMapFrustumFOV", "92",
-                             CVAR_RENDERER | CVAR_FLOAT,
-                             "oversize FOV for point light side matching");
-idCVar r_shadowMapSingleSide("r_shadowMapSingleSide", "-1",
-                             CVAR_RENDERER | CVAR_INTEGER,
-                             "only draw a single side (0-5) of point lights");
-idCVar r_shadowMapImageSize("r_shadowMapImageSize", "1024",
-                            CVAR_RENDERER | CVAR_INTEGER, "", 128, 2048);
-idCVar r_shadowMapJitterScale("r_shadowMapJitterScale", "2.5",
-                              CVAR_RENDERER | CVAR_FLOAT,
-                              "scale factor for jitter offset");
-idCVar r_shadowMapBiasScale("r_shadowMapBiasScale", "0.0001",
-                            CVAR_RENDERER | CVAR_FLOAT,
-                            "scale factor for jitter bias");
-idCVar r_shadowMapRandomizeJitter("r_shadowMapRandomizeJitter", "1",
-                                  CVAR_RENDERER | CVAR_BOOL,
-                                  "randomly offset jitter texture each draw");
-idCVar r_shadowMapSamples("r_shadowMapSamples", "16",
-                          CVAR_RENDERER | CVAR_INTEGER, "1, 4, 12 or 16", 1,
-                          64);
-idCVar r_shadowMapSplits(
-    "r_shadowMapSplits", "3", CVAR_RENDERER | CVAR_INTEGER,
-    "number of splits for cascaded shadow mapping with parallel lights", 0, 4);
-idCVar r_shadowMapSplitWeight("r_shadowMapSplitWeight", "0.9",
-                              CVAR_RENDERER | CVAR_FLOAT, "");
-idCVar r_shadowMapLodScale("r_shadowMapLodScale", "1.4",
-                           CVAR_RENDERER | CVAR_FLOAT, "");
-idCVar r_shadowMapLodBias("r_shadowMapLodBias", "0",
-                          CVAR_RENDERER | CVAR_INTEGER, "");
-idCVar r_shadowMapPolygonFactor(
-    "r_shadowMapPolygonFactor", "2", CVAR_RENDERER | CVAR_FLOAT,
-    "polygonOffset factor for drawing shadow buffer");
-idCVar r_shadowMapPolygonOffset(
-    "r_shadowMapPolygonOffset", "3000", CVAR_RENDERER | CVAR_FLOAT,
-    "polygonOffset units for drawing shadow buffer");
-idCVar r_shadowMapOccluderFacing(
-    "r_shadowMapOccluderFacing", "2", CVAR_RENDERER | CVAR_INTEGER,
-    "0 = front faces, 1 = back faces, 2 = twosided");
-idCVar r_shadowMapRegularDepthBiasScale(
-    "r_shadowMapRegularDepthBiasScale", "0.999", CVAR_RENDERER | CVAR_FLOAT,
-    "shadowmap bias to fight shadow acne for point and spot lights");
-idCVar r_shadowMapSunDepthBiasScale(
-    "r_shadowMapSunDepthBiasScale", "0.999991", CVAR_RENDERER | CVAR_FLOAT,
-    "shadowmap bias to fight shadow acne for cascaded shadow mapping with "
-    "parallel lights");
 idCVar r_hdrAutoExposure("r_hdrAutoExposure", "0", CVAR_RENDERER | CVAR_BOOL,
                          "EXPENSIVE: enables adapative HDR tone mapping "
                          "otherwise the exposure is derived by r_exposure");

@@ -206,8 +206,7 @@ static srfTriangles_t* R_CreateInteractionLightTris(
   if (r_lightAllBackFaces.GetBool() ||
       light->lightShader->LightEffectsBackSides() ||
       shader->ReceivesLightingOnBackSides() || ent->parms.noSelfShadow ||
-      ent->parms.noShadow || r_usePBR.GetBool() ||
-      r_useShadowMapping.GetBool()) {
+      ent->parms.noShadow || r_usePBR.GetBool()) {
     includeBackFaces = true;
   } else {
     includeBackFaces = false;

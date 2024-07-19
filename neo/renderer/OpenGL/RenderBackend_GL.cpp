@@ -46,9 +46,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // for Linux, etc? DG: SDL.h somehow needs the following functions, so #undef
 // those silly
 //     "don't use" #defines from Str.h
-//#undef strncmp
-//#undef strcasecmp
-//#undef vsnprintf
+// #undef strncmp
+// #undef strcasecmp
+// #undef vsnprintf
 // DG end
 #include <SDL.h>
 #endif
@@ -1452,19 +1452,6 @@ void idRenderBackend::CheckCVars() {
     renderProgManager.KillAllShaders();
     renderProgManager.LoadAllShaders();
   }
-
-  // RB: turn off shadow mapping for OpenGL drivers that are too slow
-  switch (glConfig.driverType) {
-    case GLDRV_OPENGL_ES2:
-    case GLDRV_OPENGL_ES3:
-      // case GLDRV_OPENGL_MESA:
-      r_useShadowMapping.SetInteger(0);
-      break;
-
-    default:
-      break;
-  }
-  // RB end
 }
 
 /*

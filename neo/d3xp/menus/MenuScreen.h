@@ -1174,7 +1174,6 @@ class idMenuScreen_Shell_SystemOptions : public idMenuScreen {
       SYSTEM_FIELD_VSYNC,
       SYSTEM_FIELD_ANTIALIASING,
       // RB begin
-      SYSTEM_FIELD_SHADOWMAPPING,
       SYSTEM_FIELD_AMBIENT_BRIGHTNESS,
       // RB end
       SYSTEM_FIELD_BRIGHTNESS,
@@ -1208,7 +1207,6 @@ class idMenuScreen_Shell_SystemOptions : public idMenuScreen {
     float originalBrightness;
     float originalVolume;
     // RB begin
-    int originalShadowMapping;
     float originalAmbientBrightness;
     // RB end
 

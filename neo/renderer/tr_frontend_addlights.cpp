@@ -271,73 +271,6 @@ static void R_AddSingleLight(viewLight_t* vLight) {
     vLight->scissorRect.Intersect(lightScissorRect);
     vLight->scissorRect.zmin = projected[0][2];
     vLight->scissorRect.zmax = projected[1][2];
-
-    // RB: calculate shadow LOD similar to Q3A .md3 LOD code
-    vLight->shadowLOD = 0;
-
-    if (r_useShadowMapping.GetBool() && lightCastsShadows) {
-      float flod, lodscale;
-      float projectedRadius;
-      int lod;
-      int numLods;
-
-      numLods = MAX_SHADOWMAP_RESOLUTIONS;
-
-      // compute projected bounding sphere
-      // and use that as a criteria for selecting LOD
-      idVec3 center = projected.GetCenter();
-      projectedRadius = projected.GetRadius(center);
-      if (projectedRadius > 1.0f) {
-        projectedRadius = 1.0f;
-      }
-
-      if (projectedRadius != 0) {
-        lodscale = r_shadowMapLodScale.GetFloat();
-
-        if (lodscale > 20) {
-          lodscale = 20;
-        }
-
-        flod = 1.0f - projectedRadius * lodscale;
-      } else {
-        // object intersects near view plane, e.g. view weapon
-        flod = 0;
-      }
-
-      flod *= numLods;
-
-      if (flod < 0) {
-        flod = 0;
-      }
-
-      lod = idMath::Ftoi(flod);
-
-      if (lod >= numLods) {
-        // lod = numLods - 1;
-      }
-
-      lod += r_shadowMapLodBias.GetInteger();
-
-      if (lod < 0) {
-        lod = 0;
-      }
-
-      if (lod >= numLods) {
-        // don't draw any shadow
-        // lod = -1;
-
-        lod = numLods - 1;
-      }
-
-      // 2048^2 ultra quality is only for cascaded shadow mapping with sun
-      // lights
-      if (lod == 0 && !light->parms.parallel) {
-        lod = 1;
-      }
-
-      vLight->shadowLOD = lod;
-    }
-    // RB end
   }
 
   // this one stays on the list
@@ -521,7 +454,7 @@ static void R_AddSingleLight(viewLight_t* vLight) {
   //--------------------------------------------
   // add the prelight shadows for the static world geometry
   //--------------------------------------------
-  if (light->parms.prelightModel != NULL && !r_useShadowMapping.GetBool()) {
+  if (light->parms.prelightModel != NULL) {
     srfTriangles_t* tri = light->parms.prelightModel->Surface(0)->geometry;
 
     // these shadows will have valid bounds, and can be culled normally,
