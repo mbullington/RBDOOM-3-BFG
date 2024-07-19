@@ -2668,22 +2668,6 @@ void idRenderBackend::DrawStencilShadowPass(const drawSurf_t* drawSurf,
 
   vkCmdDrawIndexed(cmd->GetHandle(), drawSurf->numIndexes, 1,
                    (indexOffset >> 1), baseVertex, 0);
-
-  if (!renderZPass && r_useStencilShadowPreload.GetBool()) {
-    // render again with Z-pass
-    uint64 stencil = GLS_STENCIL_OP_FAIL_KEEP | GLS_STENCIL_OP_ZFAIL_KEEP |
-                     GLS_STENCIL_OP_PASS_INCR | GLS_BACK_STENCIL_OP_FAIL_KEEP |
-                     GLS_BACK_STENCIL_OP_ZFAIL_KEEP |
-                     GLS_BACK_STENCIL_OP_PASS_DECR;
-
-    GL_State((glStateBits & ~GLS_STENCIL_OP_BITS) | stencil);
-
-    // PrintState( glStateBits, vkcontext.stencilOperations );
-    renderProgManager.CommitUniforms(cmd, glStateBits);
-
-    vkCmdDrawIndexed(cmd->GetHandle(), drawSurf->numIndexes, 1,
-                     (indexOffset >> 1), baseVertex, 0);
-  }
 }
 
 /*
