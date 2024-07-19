@@ -5,8 +5,6 @@ set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 # set MSVC startup project
 set_property (DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT RBDoom3BFG)
 	
-set(USE_VULKAN ON)
-
 option(STANDALONE
 		"Skip DOOM-3-BFG base/ folder and use assets/ instead" OFF)
 
@@ -54,15 +52,6 @@ if(UNIX)
        (CMAKE_HOST_SYSTEM_PROCESSOR MATCHES "arm64"  AND CMAKE_OSX_ARCHITECTURES MATCHES "x86_64"))
         set(USE_PRECOMPILED_HEADERS OFF)
     endif()
-
-	if(USE_VULKAN)		
-		# RB: disable precompiled headers on Linux with Vulkan because of error: POSIX thread support was disabled in PCH file but is currently enabled
-		if(CMAKE_COMPILER_IS_GNUCC OR CMAKE_C_COMPILER_ID STREQUAL "Clang")
-			if(${CMAKE_SYSTEM_NAME} MATCHES "Linux")
-            	set(USE_PRECOMPILED_HEADERS OFF)
-			endif()
-        endif()
-	endif()
 endif()
 
 if(COMPILE_COMMANDS)
@@ -283,93 +272,72 @@ set(ZLIB_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../vendor/zlib)
 add_subdirectory(${ZLIB_DIR} zlib)
 include_directories(${ZLIB_DIR})
 
-if(USE_VULKAN)
 
-	# RB: moved this above the general Vulkan part so glslang does not include Vulkan SDK headers
-	# which causes all kinds of weird segmentation faults because struct sizes don't match
- 
-    # SRS - Set default VULKAN_SDK location if environment variable not defined on OSX
-    if(${CMAKE_SYSTEM_NAME} MATCHES "Darwin" AND NOT DEFINED ENV{VULKAN_SDK})
-		set(ENV{VULKAN_SDK} /usr/local)
-    endif()
+# SRS - Set default VULKAN_SDK location if environment variable not defined on OSX
+if(${CMAKE_SYSTEM_NAME} MATCHES "Darwin" AND NOT DEFINED ENV{VULKAN_SDK})
+	set(ENV{VULKAN_SDK} /usr/local)
+endif()
 
-	if(USE_MoltenVK AND NOT DEFINED ENV{MOLTENVK_SDK})
-		message(FATAL_ERROR "Must define MOLTENVK_SDK location if USE_MoltenVK option enabled!")
-	endif()
+if(USE_MoltenVK AND NOT DEFINED ENV{MOLTENVK_SDK})
+	message(FATAL_ERROR "Must define MOLTENVK_SDK location if USE_MoltenVK option enabled!")
+endif()
 
-	if(SPIRV_SHADERC)
-		add_definitions(-DSPIRV_SHADERC)
+if(SPIRV_SHADERC)
+	add_definitions(-DSPIRV_SHADERC)
 
-		link_directories($ENV{VULKAN_SDK}/Lib)
-
-	else()
-		# override Glslang build options
-		
-		# options required by November 2018 release
-		SET_OPTION(ENABLE_SPVREMAPPER ON)
-		SET_OPTION(ENABLE_GLSLANG_BINARIES OFF)
-		SET_OPTION(ENABLE_HLSL OFF)
-		SET_OPTION(ENABLE_OPT ON)
-		SET_OPTION(SPIRV_SKIP_EXECUTABLES ON)
-		
-		# options required by July 2020 release
-		SET_OPTION(ENABLE_PCH OFF)
-		SET_OPTION(ENABLE_CTEST OFF)
-		SET_OPTION(BUILD_EXTERNAL OFF)
-		SET_OPTION(SKIP_GLSLANG_INSTALL ON)
-
-		#add_definitions(-DGLSLANG_MINOR_VERSION=13)
-	
-		set(GLSLANG_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../vendor/glslang)
-		add_subdirectory(${GLSLANG_DIR} glslang)
-	
-		include_directories(${GLSLANG_DIR})
-		
-		#link_directories($ENV{VULKAN_SDK}/Lib)
-	endif()
-
-	if(NOT USE_MoltenVK)
-		find_package(Vulkan)
-		if(NOT Vulkan_FOUND)
-			message(FATAL_ERROR "Could not find Vulkan library!")
-		endif()
-	else()
-		add_definitions(-DUSE_MoltenVK)
-		include_directories($ENV{MOLTENVK_SDK}/include)
-		set(Vulkan_LIBRARY $ENV{MOLTENVK_SDK}/lib/libMoltenVK.dylib CACHE FILEPATH "Path to MoltenVK library." FORCE)
-	endif()
-
-	add_definitions(-DUSE_VULKAN)
-	include_directories($ENV{VULKAN_SDK}/include)
-
-	if(${CMAKE_SYSTEM_NAME} MATCHES "Darwin")
-		# SRS - Enable Beta extensions for VULKAN_SDK portability subset features on OSX
-		add_definitions(-DVK_ENABLE_BETA_EXTENSIONS)
-	endif()
-	message(STATUS "Using Vulkan: " ${Vulkan_LIBRARY})
-	
-	# Eric: For use with SDL2/Vulkan
-	if(UNIX)
-        # SRS - For UNIX-like target OSs use the generic SDL Vulkan platform
-        add_definitions(-DVULKAN_USE_PLATFORM_SDL)
-	elseif(WIN32)
-		add_definitions(-DVK_USE_PLATFORM_WIN32_KHR)
-	endif()
+	link_directories($ENV{VULKAN_SDK}/Lib)
 
 else()
-
-	include_directories("../vendor/glew/include")
-	add_definitions(-DGLEW_STATIC)
+	# override Glslang build options
 	
-	set(GLEW_INCLUDES ../vendor/glew/include/GL/glew.h)
-	set(GLEW_SOURCES ../vendor/glew/src/glew.c)
+	# options required by November 2018 release
+	SET_OPTION(ENABLE_SPVREMAPPER ON)
+	SET_OPTION(ENABLE_GLSLANG_BINARIES OFF)
+	SET_OPTION(ENABLE_HLSL OFF)
+	SET_OPTION(ENABLE_OPT ON)
+	SET_OPTION(SPIRV_SKIP_EXECUTABLES ON)
+	
+	# options required by July 2020 release
+	SET_OPTION(ENABLE_PCH OFF)
+	SET_OPTION(ENABLE_CTEST OFF)
+	SET_OPTION(BUILD_EXTERNAL OFF)
+	SET_OPTION(SKIP_GLSLANG_INSTALL ON)
 
-	if(WIN32)
-		set(GLEW_INCLUDES ${GLEW_INCLUDES} ../vendor/glew/include/GL/wglew.h)
-	else()
-		set(GLEW_INCLUDES ${GLEW_INCLUDES} ../vendor/glew/include/GL/glxew.h)
+	#add_definitions(-DGLSLANG_MINOR_VERSION=13)
+
+	set(GLSLANG_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../vendor/glslang)
+	add_subdirectory(${GLSLANG_DIR} glslang)
+
+	include_directories(${GLSLANG_DIR})
+	
+	#link_directories($ENV{VULKAN_SDK}/Lib)
+endif()
+
+if(NOT USE_MoltenVK)
+	find_package(Vulkan)
+	if(NOT Vulkan_FOUND)
+		message(FATAL_ERROR "Could not find Vulkan library!")
 	endif()
+else()
+	add_definitions(-DUSE_MoltenVK)
+	include_directories($ENV{MOLTENVK_SDK}/include)
+	set(Vulkan_LIBRARY $ENV{MOLTENVK_SDK}/lib/libMoltenVK.dylib CACHE FILEPATH "Path to MoltenVK library." FORCE)
+endif()
 
+include_directories($ENV{VULKAN_SDK}/include)
+
+if(${CMAKE_SYSTEM_NAME} MATCHES "Darwin")
+	# SRS - Enable Beta extensions for VULKAN_SDK portability subset features on OSX
+	add_definitions(-DVK_ENABLE_BETA_EXTENSIONS)
+endif()
+message(STATUS "Using Vulkan: " ${Vulkan_LIBRARY})
+
+# Eric: For use with SDL2/Vulkan
+if(UNIX)
+	# SRS - For UNIX-like target OSs use the generic SDL Vulkan platform
+	add_definitions(-DVULKAN_USE_PLATFORM_SDL)
+elseif(WIN32)
+	add_definitions(-DVK_USE_PLATFORM_WIN32_KHR)
 endif()
 
 add_subdirectory(idlib)
@@ -735,14 +703,6 @@ file(GLOB COMMON_SOURCES sys/common/*.cpp)
 file(GLOB SDL_INCLUDES sys/sdl/*.h)
 file(GLOB SDL_SOURCES sys/sdl/*.cpp)
 
-# Eric: Utilize either the Vulkan or GL implementation of SDL
-if(UNIX)
-	if(USE_VULKAN)
-		get_filename_component(sdl_glimp_cpp_full_path ${CMAKE_CURRENT_SOURCE_DIR}/sys/sdl/sdl_glimp.cpp ABSOLUTE)
-		list(REMOVE_ITEM SDL_SOURCES "${sdl_glimp_cpp_full_path}")
-	endif()
-endif()
-
 set(RBDOOM3_INCLUDES
 			${AAS_INCLUDES}
 			${CM_INCLUDES}
@@ -767,7 +727,6 @@ set(RBDOOM3_INCLUDES
 			${JPEG_INCLUDES}
 			${PNG_INCLUDES}
 			${BINKDEC_INCLUDES}
-			${GLEW_INCLUDES}
 			${SOUND_INCLUDES}
 			${UI_INCLUDES}
 			${SWF_INCLUDES}
@@ -809,7 +768,6 @@ set(RBDOOM3_SOURCES
 			${JPEG_SOURCES}
 			${PNG_SOURCES}
 			${BINKDEC_SOURCES}
-			${GLEW_SOURCES}
 			${SOUND_SOURCES}
 			${UI_SOURCES}
 			${SWF_SOURCES}
@@ -850,21 +808,19 @@ if(MSVC)
 		Xinput
 		)
 
-	if(USE_VULKAN)
-		list(APPEND RBDOOM3_INCLUDES ${RENDERER_VULKAN_INCLUDES} ${VULKAN_MEMORY_ALLOCATOR_INCLUDES})
-		list(APPEND RBDOOM3_SOURCES ${RENDERER_VULKAN_SOURCES})
-		
-		set(Vulkan_LIBRARIES 
-			${Vulkan_LIBRARY})
+	list(APPEND RBDOOM3_INCLUDES ${RENDERER_VULKAN_INCLUDES} ${VULKAN_MEMORY_ALLOCATOR_INCLUDES})
+	list(APPEND RBDOOM3_SOURCES ${RENDERER_VULKAN_SOURCES})
+	
+	set(Vulkan_LIBRARIES 
+		${Vulkan_LIBRARY})
 
-		if(SPIRV_SHADERC)
-			list(APPEND Vulkan_LIBRARIES shaderc_combined)
-		else()
-			list(APPEND Vulkan_LIBRARIES glslang SPIRV)
+	if(SPIRV_SHADERC)
+		list(APPEND Vulkan_LIBRARIES shaderc_combined)
+	else()
+		list(APPEND Vulkan_LIBRARIES glslang SPIRV)
 
-			if(ENABLE_GLSLANG_BINARIES)
-				list(APPEND Vulkan_LIBRARIES glslang-default-resource-limits)
-			endif()
+		if(ENABLE_GLSLANG_BINARIES)
+			list(APPEND Vulkan_LIBRARIES glslang-default-resource-limits)
 		endif()
 	endif()
 	
@@ -891,7 +847,7 @@ if(MSVC)
 	
 	if(USE_PRECOMPILED_HEADERS) 
 		set(RBDOOM3_PRECOMPILED_SOURCES ${RBDOOM3_SOURCES})
-		list(REMOVE_ITEM RBDOOM3_PRECOMPILED_SOURCES ${JPEG_SOURCES} ${GLEW_SOURCES} ${BINKDEC_SOURCES} ${IMGUI_SOURCES} ${MIKKTSPACE_SOURCES} ${RPMALLOC_SOURCES})
+		list(REMOVE_ITEM RBDOOM3_PRECOMPILED_SOURCES ${JPEG_SOURCES} ${BINKDEC_SOURCES} ${IMGUI_SOURCES} ${MIKKTSPACE_SOURCES} ${RPMALLOC_SOURCES})
 		list(REMOVE_ITEM RBDOOM3_PRECOMPILED_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/renderer/DXT/DXTDecoder.cpp)
 		list(REMOVE_ITEM RBDOOM3_PRECOMPILED_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/renderer/DXT/DXTEncoder.cpp)
 		list(REMOVE_ITEM RBDOOM3_PRECOMPILED_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/renderer/DXT/DXTEncoder_SSE2.cpp)
@@ -984,34 +940,29 @@ else()
 		list(APPEND RBDOOM3_INCLUDES ${OPENAL_INCLUDES})
 		list(APPEND RBDOOM3_SOURCES ${OPENAL_SOURCES})
 		
-		if(USE_VULKAN)
-            list(APPEND RBDOOM3_INCLUDES ${RENDERER_VULKAN_INCLUDES})
-            list(APPEND RBDOOM3_SOURCES ${RENDERER_VULKAN_SOURCES})
-            
-            set(Vulkan_LIBRARIES 
-            	${Vulkan_LIBRARY})
+		list(APPEND RBDOOM3_INCLUDES ${RENDERER_VULKAN_INCLUDES})
+		list(APPEND RBDOOM3_SOURCES ${RENDERER_VULKAN_SOURCES})
+		
+		set(Vulkan_LIBRARIES 
+			${Vulkan_LIBRARY})
 
-			# SRS - Added UNIX/OSX support for shaderc
-			if(SPIRV_SHADERC)
-				list(APPEND Vulkan_LIBRARIES shaderc_combined)
-			else()
-				list(APPEND Vulkan_LIBRARIES glslang SPIRV)
+		# SRS - Added UNIX/OSX support for shaderc
+		if(SPIRV_SHADERC)
+			list(APPEND Vulkan_LIBRARIES shaderc_combined)
+		else()
+			list(APPEND Vulkan_LIBRARIES glslang SPIRV)
 
-                if(ENABLE_GLSLANG_BINARIES)
-                    list(APPEND Vulkan_LIBRARIES glslang-default-resource-limits)
-                endif()
-            endif()
-
-        else()
-        endif()
-			
+			if(ENABLE_GLSLANG_BINARIES)
+				list(APPEND Vulkan_LIBRARIES glslang-default-resource-limits)
+			endif()
+		endif()
 	endif()
 
 	list(REMOVE_DUPLICATES RBDOOM3_SOURCES)
 	
 	if(USE_PRECOMPILED_HEADERS) 	
 		set(RBDOOM3_PRECOMPILED_SOURCES ${RBDOOM3_SOURCES})
-		list(REMOVE_ITEM RBDOOM3_PRECOMPILED_SOURCES ${JPEG_SOURCES} ${PNG_SOURCES} ${GLEW_SOURCES} ${BINKDEC_SOURCES} ${IMGUI_SOURCES} ${MIKKTSPACE_SOURCES} ${RPMALLOC_SOURCES})
+		list(REMOVE_ITEM RBDOOM3_PRECOMPILED_SOURCES ${JPEG_SOURCES} ${PNG_SOURCES} ${BINKDEC_SOURCES} ${IMGUI_SOURCES} ${MIKKTSPACE_SOURCES} ${RPMALLOC_SOURCES})
 		list(REMOVE_ITEM RBDOOM3_PRECOMPILED_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/renderer/DXT/DXTDecoder.cpp)
 		list(REMOVE_ITEM RBDOOM3_PRECOMPILED_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/renderer/DXT/DXTEncoder.cpp)
 		list(REMOVE_ITEM RBDOOM3_PRECOMPILED_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/renderer/DXT/DXTEncoder_SSE2.cpp)
