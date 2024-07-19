@@ -4899,8 +4899,7 @@ void idRenderBackend::PostProcess(const void* data) {
   // only do the post process step if resolution scaling is enabled. Prevents
   // the unnecessary copying of the framebuffer and corresponding full screen
   // quad pass.
-  if (rs_enable.GetInteger() == 0 && !r_useFilmicPostProcessing.GetBool() &&
-      r_antiAliasing.GetInteger() == 0) {
+  if (rs_enable.GetInteger() == 0 && r_antiAliasing.GetInteger() == 0) {
     return;
   }
 
@@ -5006,39 +5005,6 @@ void idRenderBackend::PostProcess(const void* data) {
     renderProgManager.BindShader_SMAA_NeighborhoodBlending();
     DrawElementsWithCounters(&unitSquareSurface);
 #endif
-  }
-
-  if (r_useFilmicPostProcessing.GetBool()) {
-    globalImages->currentRenderImage->CopyFramebuffer(
-        viewport.x1, viewport.y1, viewport.GetWidth(), viewport.GetHeight());
-
-    GL_SelectTexture(0);
-    globalImages->currentRenderImage->Bind();
-
-    GL_SelectTexture(1);
-    globalImages->blueNoiseImage256->Bind();
-
-    renderProgManager.BindShader_PostProcess();
-
-    float jitterTexOffset[4];
-    jitterTexOffset[0] =
-        1.0f / globalImages->blueNoiseImage256->GetUploadWidth();
-    jitterTexOffset[1] =
-        1.0f / globalImages->blueNoiseImage256->GetUploadHeight();
-
-    if (r_shadowMapRandomizeJitter.GetBool()) {
-      jitterTexOffset[2] = Sys_Milliseconds() / 1000.0f;
-      jitterTexOffset[3] = tr.frameCount % 256;
-    } else {
-      jitterTexOffset[2] = 0.0f;
-      jitterTexOffset[3] = 0.0f;
-    }
-
-    SetFragmentParm(RENDERPARM_JITTERTEXOFFSET,
-                    jitterTexOffset);  // rpJitterTexOffset
-
-    // Draw
-    DrawElementsWithCounters(&unitSquareSurface);
   }
 
   GL_SelectTexture(0);

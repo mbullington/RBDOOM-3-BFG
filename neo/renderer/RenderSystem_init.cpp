@@ -583,10 +583,6 @@ idCVar r_ldrContrastThreshold("r_ldrContrastThreshold", "1.1",
 idCVar r_ldrContrastOffset("r_ldrContrastOffset", "3",
                            CVAR_RENDERER | CVAR_FLOAT, "");
 
-idCVar r_useFilmicPostProcessing(
-    "r_useFilmicPostProcessing", "1", CVAR_RENDERER | CVAR_ARCHIVE | CVAR_BOOL,
-    "apply several post process effects to mimic a filmic look");
-
 #if defined(USE_VULKAN)
 idCVar r_forceAmbient(
     "r_forceAmbient", "0.5", CVAR_RENDERER | CVAR_ARCHIVE | CVAR_FLOAT,

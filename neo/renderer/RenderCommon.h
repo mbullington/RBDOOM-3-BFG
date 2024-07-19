@@ -1315,7 +1315,6 @@ extern idCVar r_hdrDebug;
 extern idCVar r_ldrContrastThreshold;
 extern idCVar r_ldrContrastOffset;
 
-extern idCVar r_useFilmicPostProcessing;
 extern idCVar r_forceAmbient;
 
 extern idCVar r_usePBR;

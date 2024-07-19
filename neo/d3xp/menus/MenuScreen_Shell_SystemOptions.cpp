@@ -42,7 +42,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 const static int NUM_SYSTEM_OPTIONS_OPTIONS = 8;
 
 extern idCVar r_antiAliasing;
-extern idCVar r_useFilmicPostProcessing;
 extern idCVar r_swapInterval;
 extern idCVar s_volume_dB;
 extern idCVar r_exposure;  // RB: use this to control HDR exposure or brightness
@@ -124,18 +123,6 @@ void idMenuScreen_Shell_SystemOptions::Initialize(idMenuHandler* data) {
   control->AddEventAction(WIDGET_EVENT_PRESS)
       .Set(WIDGET_ACTION_COMMAND,
            idMenuDataSource_SystemSettings::SYSTEM_FIELD_ANTIALIASING);
-  options->AddChild(control);
-
-  // RB begin
-  control = new (TAG_SWF) idMenuWidget_ControlButton();
-  control->SetOptionType(OPTION_SLIDER_TEXT);
-  control->SetLabel("Filmic VFX");
-  control->SetDataSource(&systemData,
-                         idMenuDataSource_SystemSettings::SYSTEM_FIELD_POSTFX);
-  control->SetupEvents(DEFAULT_REPEAT_TIME, options->GetChildren().Num());
-  control->AddEventAction(WIDGET_EVENT_PRESS)
-      .Set(WIDGET_ACTION_COMMAND,
-           idMenuDataSource_SystemSettings::SYSTEM_FIELD_POSTFX);
   options->AddChild(control);
 
   control = new (TAG_SWF) idMenuWidget_ControlButton();
@@ -444,7 +431,6 @@ void idMenuScreen_Shell_SystemOptions::idMenuDataSource_SystemSettings::
   // RB begin
   originalShadowMapping = r_useShadowMapping.GetInteger();
   originalAmbientBrightness = r_forceAmbient.GetFloat();
-  originalPostProcessing = r_useFilmicPostProcessing.GetInteger();
   // RB end
 
   const int fullscreen = r_fullscreen.GetInteger();
@@ -554,14 +540,6 @@ void idMenuScreen_Shell_SystemOptions::idMenuDataSource_SystemSettings::
       break;
     }
     // RB begin
-    case SYSTEM_FIELD_POSTFX: {
-      static const int numValues = 2;
-      static const int values[numValues] = {0, 1};
-      r_useFilmicPostProcessing.SetInteger(
-          AdjustOption(r_useFilmicPostProcessing.GetInteger(), values,
-                       numValues, adjustAmount));
-      break;
-    }
     case SYSTEM_FIELD_SHADOWMAPPING: {
       static const int numValues = 2;
       static const int values[numValues] = {0, 1};
@@ -662,14 +640,6 @@ idMenuScreen_Shell_SystemOptions::idMenuDataSource_SystemSettings::GetField(
 
       return values[r_antiAliasing.GetInteger()];
     }
-    case SYSTEM_FIELD_POSTFX:
-      if (r_useFilmicPostProcessing.GetInteger() > 0) {
-        return "#str_swf_enabled";
-      } else {
-        return "#str_swf_disabled";
-      }
-      // return va( "%dx", idMath::IPow( 2, r_motionBlur.GetInteger() ) );
-      //  RB begin
 
     case SYSTEM_FIELD_SHADOWMAPPING:
       if (r_useShadowMapping.GetInteger() == 1) {
@@ -716,10 +686,6 @@ bool idMenuScreen_Shell_SystemOptions::idMenuDataSource_SystemSettings::
   }
 
   if (originalShadowMapping != r_useShadowMapping.GetInteger()) {
-    return true;
-  }
-
-  if (originalPostProcessing != r_useFilmicPostProcessing.GetInteger()) {
     return true;
   }
 

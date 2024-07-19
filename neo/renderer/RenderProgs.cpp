@@ -276,8 +276,6 @@ void idRenderProgManager::Init() {
        SHADER_STAGE_DEFAULT, LAYOUT_DRAW_VERT},
       {BUILTIN_WOBBLESKY, "builtin/legacy/wobblesky", "", 0, false,
        SHADER_STAGE_DEFAULT, LAYOUT_DRAW_VERT},
-      {BUILTIN_POSTPROCESS, "builtin/post/postprocess", "", 0, false,
-       SHADER_STAGE_DEFAULT, LAYOUT_DRAW_VERT},
       // RB begin
       {BUILTIN_SCREEN, "builtin/post/screen", "", 0, false,
        SHADER_STAGE_DEFAULT, LAYOUT_DRAW_VERT},

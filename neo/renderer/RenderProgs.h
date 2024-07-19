@@ -474,8 +474,6 @@ class idRenderProgManager {
     BindShader_Builtin(BUILTIN_STEREO_INTERLACE);
   }
 
-  void BindShader_PostProcess() { BindShader_Builtin(BUILTIN_POSTPROCESS); }
-
   void BindShader_Screen() { BindShader_Builtin(BUILTIN_SCREEN); }
 
   void BindShader_Tonemap() { BindShader_Builtin(BUILTIN_TONEMAP); }
@@ -645,7 +643,6 @@ class idRenderProgManager {
     BUILTIN_FOG_SKINNED,
     BUILTIN_SKYBOX,
     BUILTIN_WOBBLESKY,
-    BUILTIN_POSTPROCESS,
     // RB begin
     BUILTIN_SCREEN,
     BUILTIN_TONEMAP,
