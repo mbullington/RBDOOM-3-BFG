@@ -356,10 +356,6 @@ Single spot light render with direct lighting only
 
 <img src="https://i.imgur.com/IRfNeoF.png" width="384"> 
 
-Single spot light render causing indirect light bounce using the new irradiance light grid in RBDOOM-3-BFG combined with SSAO
-
-<img src="https://media.moddb.com/images/mods/1/50/49231/rbdoom-3-bfg-20210510-144932-005.png" width="384">
-
 `Raytraced` reference in Blender 2.83 with Cycles raytracing
 
 <img src="https://media.moddb.com/images/mods/1/50/49231/test_radiosity2_2.png" width="384"> 
@@ -391,11 +387,6 @@ Left: Wrong original Blinn-Phong in sRGB gamma space. Right: Gamma correct HDR r
 <img src="https://i.imgur.com/z5GRIFa.png" width="384"> <img src="https://i.imgur.com/4WJGNzX.png" width="384">
 
 <img src="https://i.imgur.com/6R42aoG.png" width="384"> <img src="https://i.imgur.com/A7VLpRM.png" width="384">
-
-## Screen Space Ambient Occlusion
-r_useSSAO 1 darkens the corners of the scene and also removes too much ambient added by the Global Illumination.
-
-<img src="https://i.imgur.com/AP2tBVd.png" width="384"> <img src="https://i.imgur.com/dJ1dY4X.png" width="384">
 
 ## Filmic Post Processing
 If you enable it with r_useFilmicPostProcessing 1 then you play DOOM 3 BFG the optics of a Zack Snyder movie.
@@ -716,7 +707,6 @@ r_antiAliasing                         | Different Anti-Aliasing modes
 r_useShadowMapping [0 or 1]            | Use soft shadow mapping instead of hard stencil shadows
 r_hdrAutoExposure [0 or 1]             | Adaptive tonemapping with HDR. This allows to have very bright or very dark scenes but the camera will adapt to it so the scene won't loose details. Default is 0
 r_exposure [0 .. 1]                    | Default 0.5, Controls brightness and affects HDR -> sRGB Rec. 709 exposure key. This is what you change in the video brightness options
-r_useSSAO [0 .. 1]                     | Use Screen Space Ambient Occlusion to darken the corners in the scene
 r_useFilmicPostProcessing [0, 1]       | Apply several post process effects to mimic a filmic look
 
 ## Modding Support

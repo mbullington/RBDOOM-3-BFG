@@ -364,8 +364,6 @@ class idRenderBackend {
   void Tonemap(const viewDef_t* viewDef);
   void Bloom(const viewDef_t* viewDef);
 
-  void DrawScreenSpaceAmbientOcclusion(const viewDef_t* _viewDef,
-                                       bool downModulateScreen);
   void DrawScreenSpaceGlobalIllumination(const viewDef_t* _viewDef);
 
   // Experimental feature

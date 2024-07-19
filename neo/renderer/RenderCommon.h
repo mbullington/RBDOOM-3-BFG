@@ -105,9 +105,6 @@ struct viewEnvprobe_t;
 
 static const int MAX_SHADOWMAP_RESOLUTIONS = 5;
 static const int MAX_BLOOM_BUFFERS = 2;
-static const int MAX_SSAO_BUFFERS = 2;
-static const int MAX_HIERARCHICAL_ZBUFFERS =
-    6;  // native resolution + 5 MIP LEVELS
 
 static const int ENVPROBE_CAPTURE_SIZE = 256;
 static const int RADIANCE_OCTAHEDRON_SIZE = 512;
@@ -1320,15 +1317,6 @@ extern idCVar r_ldrContrastOffset;
 
 extern idCVar r_useFilmicPostProcessing;
 extern idCVar r_forceAmbient;
-
-extern idCVar r_useSSGI;
-extern idCVar r_ssgiDebug;
-extern idCVar r_ssgiFiltering;
-
-extern idCVar r_useSSAO;
-extern idCVar r_ssaoDebug;
-extern idCVar r_ssaoFiltering;
-extern idCVar r_useHierarchicalDepthBuffer;
 
 extern idCVar r_usePBR;
 extern idCVar r_pbrDebug;

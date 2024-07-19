@@ -157,7 +157,6 @@ struct backEndCounters_t {
   uint64 cpuTotalMicroSec;  // total microseconds for backend run
   uint64 cpuShadowMicroSec;
   uint64 gpuDepthMicroSec;
-  uint64 gpuScreenSpaceAmbientOcclusionMicroSec;
   uint64 gpuScreenSpaceReflectionsMicroSec;
   uint64 gpuAmbientPassMicroSec;
   uint64 gpuInteractionsMicroSec;

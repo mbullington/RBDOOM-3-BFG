@@ -149,17 +149,6 @@ void idMenuScreen_Shell_SystemOptions::Initialize(idMenuHandler* data) {
            idMenuDataSource_SystemSettings::SYSTEM_FIELD_SHADOWMAPPING);
   options->AddChild(control);
 
-  control = new (TAG_SWF) idMenuWidget_ControlButton();
-  control->SetOptionType(OPTION_SLIDER_TEXT);
-  control->SetLabel("SSAO");
-  control->SetDataSource(&systemData,
-                         idMenuDataSource_SystemSettings::SYSTEM_FIELD_SSAO);
-  control->SetupEvents(DEFAULT_REPEAT_TIME, options->GetChildren().Num());
-  control->AddEventAction(WIDGET_EVENT_PRESS)
-      .Set(WIDGET_ACTION_COMMAND,
-           idMenuDataSource_SystemSettings::SYSTEM_FIELD_SSAO);
-  options->AddChild(control);
-
   /*control = new( TAG_SWF ) idMenuWidget_ControlButton();
   control->SetOptionType( OPTION_SLIDER_BAR );
   control->SetLabel( "#str_swf_lodbias" );
@@ -180,9 +169,6 @@ void idMenuScreen_Shell_SystemOptions::Initialize(idMenuHandler* data) {
       &systemData,
       idMenuDataSource_SystemSettings::SYSTEM_FIELD_AMBIENT_BRIGHTNESS);
   control->SetupEvents(2, options->GetChildren().Num());
-  control->AddEventAction(WIDGET_EVENT_PRESS)
-      .Set(WIDGET_ACTION_COMMAND,
-           idMenuDataSource_SystemSettings::SYSTEM_FIELD_SSAO);
   options->AddChild(control);
   // RB end
 
@@ -457,7 +443,6 @@ void idMenuScreen_Shell_SystemOptions::idMenuDataSource_SystemSettings::
   originalVolume = s_volume_dB.GetFloat();
   // RB begin
   originalShadowMapping = r_useShadowMapping.GetInteger();
-  originalSSAO = r_useSSAO.GetInteger();
   originalAmbientBrightness = r_forceAmbient.GetFloat();
   originalPostProcessing = r_useFilmicPostProcessing.GetInteger();
   // RB end
@@ -592,13 +577,6 @@ void idMenuScreen_Shell_SystemOptions::idMenuDataSource_SystemSettings::
     100.0f, adjusted ); r_lodBias.SetFloat( LinearAdjust( clamped, 0.0f, 100.0f,
     -1.0f, 1.0f ) ); break;
     }*/
-    case SYSTEM_FIELD_SSAO: {
-      static const int numValues = 2;
-      static const int values[numValues] = {0, 1};
-      r_useSSAO.SetInteger(AdjustOption(r_useSSAO.GetInteger(), values,
-                                        numValues, adjustAmount));
-      break;
-    }
     case SYSTEM_FIELD_AMBIENT_BRIGHTNESS: {
       const float percent =
           LinearAdjust(r_forceAmbient.GetFloat(), 0.0f, 1.0f, 0.0f, 100.0f);
@@ -704,13 +682,6 @@ idMenuScreen_Shell_SystemOptions::idMenuDataSource_SystemSettings::GetField(
       //	return LinearAdjust( r_lodBias.GetFloat(), -1.0f, 1.0f, 0.0f,
       // 100.0f );
 
-    case SYSTEM_FIELD_SSAO:
-      if (r_useSSAO.GetInteger() == 1) {
-        return "#str_swf_enabled";
-      } else {
-        return "#str_swf_disabled";
-      }
-
     case SYSTEM_FIELD_AMBIENT_BRIGHTNESS:
       return LinearAdjust(r_forceAmbient.GetFloat(), 0.0f, 1.0f, 0.0f, 100.0f);
       // RB end
@@ -745,10 +716,6 @@ bool idMenuScreen_Shell_SystemOptions::idMenuDataSource_SystemSettings::
   }
 
   if (originalShadowMapping != r_useShadowMapping.GetInteger()) {
-    return true;
-  }
-
-  if (originalSSAO != r_useSSAO.GetInteger()) {
     return true;
   }
 

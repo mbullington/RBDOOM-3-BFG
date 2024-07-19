@@ -38,7 +38,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #pragma hdrstop
 #include "precompiled.h"
 
-//#include "../../vendor/mesa/format_r11g11b10f.h"
+// #include "../../vendor/mesa/format_r11g11b10f.h"
 
 /*
 ================================================================================================

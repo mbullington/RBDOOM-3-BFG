@@ -308,8 +308,6 @@ float idConsoleLocal::DrawFPS(float y) {
   const uint64 rendererGPUTime = commonLocal.GetRendererGPUMicroseconds();
   const uint64 rendererGPUEarlyZTime =
       commonLocal.GetRendererGpuEarlyZMicroseconds();
-  const uint64 rendererGPU_SSAOTime =
-      commonLocal.GetRendererGpuSSAOMicroseconds();
   const uint64 rendererGPU_SSRTime =
       commonLocal.GetRendererGpuSSRMicroseconds();
   const uint64 rendererGPUAmbientPassTime =
@@ -475,9 +473,6 @@ float idConsoleLocal::DrawFPS(float y) {
     ImGui::TextColored(gameThreadTotalTime > maxTime ? colorRed : colorWhite,
                        "Game+RF: %5llu us   EarlyZ:       %5llu us",
                        gameThreadTotalTime, rendererGPUEarlyZTime);
-    ImGui::TextColored(gameThreadGameTime > maxTime ? colorRed : colorWhite,
-                       "Game:    %5llu us   SSAO:         %5llu us",
-                       gameThreadGameTime, rendererGPU_SSAOTime);
     ImGui::TextColored(gameThreadRenderTime > maxTime ? colorRed : colorWhite,
                        "RF:      %5llu us   SSR:          %5llu us",
                        gameThreadRenderTime, rendererGPU_SSRTime);

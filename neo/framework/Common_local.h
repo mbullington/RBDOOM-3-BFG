@@ -260,10 +260,6 @@ class idCommonLocal : public idCommon {
     return stats_backend.gpuDepthMicroSec;
   }
 
-  uint64 GetRendererGpuSSAOMicroseconds() const {
-    return stats_backend.gpuScreenSpaceAmbientOcclusionMicroSec;
-  }
-
   uint64 GetRendererGpuSSRMicroseconds() const {
     return stats_backend.gpuScreenSpaceReflectionsMicroSec;
   }

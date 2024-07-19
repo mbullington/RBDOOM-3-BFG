@@ -61,7 +61,7 @@ PFN_vkCmdInsertDebugUtilsLabelEXT qvkCmdInsertDebugUtilsLabelEXT =
 #include "../RenderCommon.h"
 #include "../RenderBackend.h"
 #include "Staging_VK.h"
-//#include "../../framework/Common_local.h"
+// #include "../../framework/Common_local.h"
 
 #define VMA_IMPLEMENTATION
 #include "vendor/VulkanMemoryAllocator/vk_mem_alloc.h"
@@ -1480,9 +1480,9 @@ void idRenderBackend::Init() {
   CreateVulkanInstance();
 
   // create the windowing interface
-  //#ifdef _WIN32
+  // #ifdef _WIN32
   CreateSurface();
-  //#endif
+  // #endif
 
   // Enumerate physical devices and get their properties
   idLib::Printf("Enumerating physical devices and their properties...\n");
@@ -1976,13 +1976,6 @@ id::Framebuffer* idRenderBackend::GL_StartFrame() {
         const uint64 gpuEnd =
             results[assignedIndex[MRB_FILL_DEPTH_BUFFER * 2 + 1]];
         pc.gpuDepthMicroSec = ((gpuEnd - gpuStart) * 1000 * 1000) / tick;
-      }
-
-      if (assignedIndex[MRB_SSAO_PASS * 2 + 1] > 0) {
-        const uint64 gpuStart = results[assignedIndex[MRB_SSAO_PASS * 2 + 0]];
-        const uint64 gpuEnd = results[assignedIndex[MRB_SSAO_PASS * 2 + 1]];
-        pc.gpuScreenSpaceAmbientOcclusionMicroSec =
-            ((gpuEnd - gpuStart) * 1000 * 1000) / tick;
       }
 
       if (assignedIndex[MRB_AMBIENT_PASS * 2 + 1] > 0) {

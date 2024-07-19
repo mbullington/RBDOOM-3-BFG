@@ -44,7 +44,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #include "SMAA/AreaTex.h"
 #include "SMAA/SearchTex.h"
 #include "Image_brdfLut.h"
-//#include "Image_blueNoiseVC_1M.h" // 256^2 R8 data
+// #include "Image_blueNoiseVC_1M.h" // 256^2 R8 data
 #include "Image_blueNoiseVC_2.h"  // 512^2 RGB8 data
 
 #include "Image_env_UAC_lobby_amb.h"
@@ -247,18 +247,6 @@ static void R_GeometryBufferImage_ResNative(idImage* image) {
   image->GenerateImage(NULL, renderSystem->GetWidth(),
                        renderSystem->GetHeight(), TF_LINEAR, TR_CLAMP,
                        TD_RGBA16F);
-}
-
-static void R_SSAOImage_ResHalf(idImage* image) {
-  image->GenerateImage(NULL, renderSystem->GetWidth() / 2,
-                       renderSystem->GetHeight() / 2, TF_LINEAR, TR_CLAMP,
-                       TD_LOOKUP_TABLE_RGBA);
-}
-
-static void R_HierarchicalZBufferImage_ResNative(idImage* image) {
-  image->GenerateImage(NULL, renderSystem->GetWidth(),
-                       renderSystem->GetHeight(), TF_NEAREST_MIPMAP, TR_CLAMP,
-                       TD_R32F);
 }
 
 static void R_R8Image_ResNative_Linear(idImage* image) {
@@ -945,12 +933,6 @@ void idImageManager::CreateIntrinsicImages() {
 
   currentNormalsImage =
       ImageFromFunction("_currentNormals", R_GeometryBufferImage_ResNative);
-
-  ambientOcclusionImage[0] = ImageFromFunction("_ao0", R_SMAAImage_ResNative);
-  ambientOcclusionImage[1] = ImageFromFunction("_ao1", R_SMAAImage_ResNative);
-
-  hierarchicalZbufferImage =
-      ImageFromFunction("_cszBuffer", R_HierarchicalZBufferImage_ResNative);
 
   imguiFontImage = ImageFromFunction("_imguiFont", R_CreateImGuiFontImage);
 

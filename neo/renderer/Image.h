@@ -590,9 +590,6 @@ class idImageManager {
   idImage* smaaBlendImage;
   idImage* currentNormalsImage;  // cheap G-Buffer replacement, holds normals
                                  // and surface roughness
-  idImage* ambientOcclusionImage[2];  // contain AO and bilateral filtering keys
-  idImage* hierarchicalZbufferImage;  // zbuffer with mip maps to accelerate
-                                      // screen space ray tracing
   idImage* imguiFontImage;
 
   idImage* chromeSpecImage;   // only for the PBR color checker chart

@@ -1141,8 +1141,8 @@ GENERAL INTERACTION RENDERING
 const int INTERACTION_TEXUNIT_BUMP = 0;
 const int INTERACTION_TEXUNIT_SPECULARMIX = 1;
 const int INTERACTION_TEXUNIT_BASECOLOR = 2;
-const int INTERACTION_TEXUNIT_FALLOFF = 3;     // RB: also _brdfLut
-const int INTERACTION_TEXUNIT_PROJECTION = 4;  // RB: also SSAO render target
+const int INTERACTION_TEXUNIT_FALLOFF = 3;  // RB: also _brdfLut
+const int INTERACTION_TEXUNIT_PROJECTION = 4;
 const int INTERACTION_TEXUNIT_SHADOWMAPS = 5;
 const int INTERACTION_TEXUNIT_JITTER = 6;
 
@@ -1353,16 +1353,7 @@ void idRenderBackend::DrawSingleInteraction(drawInteraction_t* din,
     globalImages->brdfLutImage->Bind();
 
     GL_SelectTexture(INTERACTION_TEXUNIT_PROJECTION);
-#if defined(USE_VULKAN)
     globalImages->whiteImage->Bind();
-#else
-    if (!r_useSSAO.GetBool() ||
-        (viewDef->renderView.rdflags & (RDF_NOAMBIENT | RDF_IRRADIANCE))) {
-      globalImages->whiteImage->Bind();
-    } else {
-      globalImages->ambientOcclusionImage[0]->Bind();
-    }
-#endif
 
     GL_SelectTexture(INTERACTION_TEXUNIT_AMBIENT_CUBE1);
     currentSpace->lightGridAtlasImage->Bind();
@@ -1425,16 +1416,7 @@ void idRenderBackend::DrawSingleInteraction(drawInteraction_t* din,
     globalImages->brdfLutImage->Bind();
 
     GL_SelectTexture(INTERACTION_TEXUNIT_PROJECTION);
-#if defined(USE_VULKAN)
     globalImages->whiteImage->Bind();
-#else
-    if (!r_useSSAO.GetBool() ||
-        (viewDef->renderView.rdflags & (RDF_NOAMBIENT | RDF_IRRADIANCE))) {
-      globalImages->whiteImage->Bind();
-    } else {
-      globalImages->ambientOcclusionImage[0]->Bind();
-    }
-#endif
 
     GL_SelectTexture(INTERACTION_TEXUNIT_AMBIENT_CUBE1);
     viewDef->irradianceImage->Bind();
@@ -2111,41 +2093,6 @@ void idRenderBackend::AmbientPass(const drawSurf_t* const* drawSurfs,
     return;
   }
 
-  if (r_useSSAO.GetBool() && r_ssaoDebug.GetBool()) {
-    GL_State(GLS_SRCBLEND_ONE | GLS_DSTBLEND_ZERO | GLS_DEPTHMASK |
-             GLS_DEPTHFUNC_ALWAYS);
-
-    // We just want to do a quad pass - so make sure we disable any texgen and
-    // set the texture matrix to the identity so we don't get anomalies from
-    // any stale uniform data being present from a previous draw call
-    const float texS[4] = {1.0f, 0.0f, 0.0f, 0.0f};
-    const float texT[4] = {0.0f, 1.0f, 0.0f, 0.0f};
-    renderProgManager.SetRenderParm(RENDERPARM_TEXTUREMATRIX_S, texS);
-    renderProgManager.SetRenderParm(RENDERPARM_TEXTUREMATRIX_T, texT);
-
-    // disable any texgen
-    const float texGenEnabled[4] = {0.0f, 0.0f, 0.0f, 0.0f};
-    renderProgManager.SetRenderParm(RENDERPARM_TEXGEN_0_ENABLED, texGenEnabled);
-
-    currentSpace = NULL;
-    RB_SetMVP(renderMatrix_identity);
-
-    renderProgManager.BindShader_Texture();
-    GL_Color(1, 1, 1, 1);
-
-    GL_SelectTexture(0);
-    globalImages->ambientOcclusionImage[0]->Bind();
-
-    DrawElementsWithCounters(&unitSquareSurface);
-
-    renderProgManager.Unbind();
-    GL_State(GLS_DEFAULT);
-
-    SetFragmentParm(RENDERPARM_ALPHA_TEST, vec4_zero.ToFloatPtr());
-
-    return;
-  }
-
   renderLog.OpenMainBlock(MRB_AMBIENT_PASS);
   renderLog.OpenBlock("Render_AmbientPass", colorBlue);
 
@@ -2204,7 +2151,6 @@ void idRenderBackend::AmbientPass(const drawSurf_t* const* drawSurfs,
 
     float ambientBoost = 1.0f;
     if (!r_usePBR.GetBool()) {
-      ambientBoost += r_useSSAO.GetBool() ? 0.2f : 0.0f;
       ambientBoost *= 1.1f;  // I guess this is an HDR thing?
     }
 
@@ -4360,542 +4306,6 @@ void idRenderBackend::Tonemap(const viewDef_t* _viewDef) {
   GL_State(GLS_DEFAULT);
 }
 
-void idRenderBackend::DrawScreenSpaceAmbientOcclusion(const viewDef_t* _viewDef,
-                                                      bool downModulateScreen) {
-#if !defined(USE_VULKAN)
-  if (!_viewDef->viewEntitys || _viewDef->is2Dgui) {
-    // 3D views only
-    return;
-  }
-
-  if (r_useSSAO.GetInteger() <= 0) {
-    return;
-  }
-
-  // skip this in subviews because it is very expensive
-  if (_viewDef->isSubview) {
-    return;
-  }
-
-  if (_viewDef->renderView.rdflags & (RDF_NOAMBIENT | RDF_IRRADIANCE)) {
-    return;
-  }
-
-  renderLog.OpenMainBlock(MRB_SSAO_PASS);
-  renderLog.OpenBlock("Render_SSAO", colorBlue);
-
-  currentSpace = &viewDef->worldSpace;
-  RB_SetMVP(viewDef->worldSpace.mvp);
-
-  Framebuffer* previousFramebuffer = Framebuffer::GetActiveFramebuffer();
-
-  int screenWidth = renderSystem->GetWidth();
-  int screenHeight = renderSystem->GetHeight();
-
-  // build hierarchical depth buffer
-  if (r_useHierarchicalDepthBuffer.GetBool()) {
-    renderLog.OpenBlock("Render_HiZ", colorDkGrey);
-
-    renderProgManager.BindShader_AmbientOcclusionMinify();
-
-    GL_Color(0, 0, 0, 1);
-
-    GL_SelectTexture(0);
-    // globalImages->currentDepthImage->Bind();
-
-    for (int i = 0; i < MAX_HIERARCHICAL_ZBUFFERS; i++) {
-      int width = globalFramebuffers.csDepthFBO[i]->GetWidth();
-      int height = globalFramebuffers.csDepthFBO[i]->GetHeight();
-
-      globalFramebuffers.csDepthFBO[i]->Bind();
-
-      GL_Viewport(0, 0, width, height);
-      GL_Scissor(0, 0, width, height);
-
-      GL_State(GLS_SRCBLEND_ONE | GLS_DSTBLEND_ZERO | GLS_DEPTHMASK |
-               GLS_DEPTHFUNC_ALWAYS | GLS_CULL_TWOSIDED);
-
-      glClear(GL_COLOR_BUFFER_BIT);
-
-      if (i == 0) {
-        renderProgManager.BindShader_AmbientOcclusionReconstructCSZ();
-
-        globalImages->currentDepthImage->Bind();
-      } else {
-        renderProgManager.BindShader_AmbientOcclusionMinify();
-
-        GL_SelectTexture(0);
-        globalImages->hierarchicalZbufferImage->Bind();
-      }
-
-      float jitterTexScale[4];
-      jitterTexScale[0] = i - 1;
-      jitterTexScale[1] = 0;
-      jitterTexScale[2] = 0;
-      jitterTexScale[3] = 0;
-      SetFragmentParm(RENDERPARM_JITTERTEXSCALE,
-                      jitterTexScale);  // rpJitterTexScale
-
-      float screenCorrectionParm[4];
-      screenCorrectionParm[0] = 1.0f / width;
-      screenCorrectionParm[1] = 1.0f / height;
-      screenCorrectionParm[2] = width;
-      screenCorrectionParm[3] = height;
-      SetFragmentParm(RENDERPARM_SCREENCORRECTIONFACTOR,
-                      screenCorrectionParm);  // rpScreenCorrectionFactor
-
-      DrawElementsWithCounters(&unitSquareSurface);
-    }
-
-    renderLog.CloseBlock();
-  }
-
-  // set the window clipping
-  int aoScreenWidth = globalFramebuffers.ambientOcclusionFBO[0]->GetWidth();
-  int aoScreenHeight = globalFramebuffers.ambientOcclusionFBO[0]->GetHeight();
-
-  GL_Viewport(0, 0, aoScreenWidth, aoScreenHeight);
-  GL_Scissor(0, 0, aoScreenWidth, aoScreenHeight);
-
-  if (downModulateScreen) {
-    if (r_ssaoFiltering.GetBool()) {
-      globalFramebuffers.ambientOcclusionFBO[0]->Bind();
-
-      glClearColor(0, 0, 0, 0);
-      glClear(GL_COLOR_BUFFER_BIT);
-
-      renderProgManager.BindShader_AmbientOcclusion();
-    } else {
-      if (r_ssaoDebug.GetInteger() <= 0) {
-        GL_State(GLS_SRCBLEND_DST_COLOR | GLS_DSTBLEND_ZERO | GLS_ALPHAMASK |
-                 GLS_DEPTHMASK | GLS_DEPTHFUNC_ALWAYS);
-      }
-
-      if (previousFramebuffer != NULL) {
-        previousFramebuffer->Bind();
-      } else {
-        Framebuffer::Unbind();
-      }
-
-      renderProgManager.BindShader_AmbientOcclusionAndOutput();
-    }
-  } else {
-    globalFramebuffers.ambientOcclusionFBO[0]->Bind();
-
-    GL_State(GLS_SRCBLEND_ONE | GLS_DSTBLEND_ZERO | GLS_DEPTHMASK |
-             GLS_DEPTHFUNC_ALWAYS | GLS_CULL_TWOSIDED);
-
-    glClearColor(0, 0, 0, 0);
-    glClear(GL_COLOR_BUFFER_BIT);
-
-    if (r_ssaoFiltering.GetBool()) {
-      renderProgManager.BindShader_AmbientOcclusion();
-    } else {
-      renderProgManager.BindShader_AmbientOcclusionAndOutput();
-    }
-  }
-
-  float screenCorrectionParm[4];
-  screenCorrectionParm[0] = float(screenWidth) / aoScreenWidth;
-  screenCorrectionParm[1] = float(screenHeight) / aoScreenHeight;
-  screenCorrectionParm[2] = 0.0f;
-  screenCorrectionParm[3] = 1.0f;
-  SetFragmentParm(RENDERPARM_SCREENCORRECTIONFACTOR,
-                  screenCorrectionParm);  // rpScreenCorrectionFactor
-
-  // window coord to 0.0 to 1.0 conversion
-  float windowCoordParm[4];
-  windowCoordParm[0] = 1.0f / aoScreenWidth;
-  windowCoordParm[1] = 1.0f / aoScreenHeight;
-  windowCoordParm[2] = aoScreenWidth;
-  windowCoordParm[3] = aoScreenHeight;
-  SetFragmentParm(RENDERPARM_WINDOWCOORD, windowCoordParm);  // rpWindowCoord
-
-#if 0
-	// RB: set unprojection matrices so we can convert zbuffer values back to camera and world spaces
-	idRenderMatrix modelViewMatrix;
-	idRenderMatrix::Transpose( *( idRenderMatrix* )backEnd.viewDef->worldSpace.modelViewMatrix, modelViewMatrix );
-	idRenderMatrix cameraToWorldMatrix;
-	if( !idRenderMatrix::Inverse( modelViewMatrix, cameraToWorldMatrix ) )
-	{
-		idLib::Warning( "cameraToWorldMatrix invert failed" );
-	}
-
-	SetVertexParms( RENDERPARM_MODELMATRIX_X, cameraToWorldMatrix[0], 4 );
-	//SetVertexParms( RENDERPARM_MODELMATRIX_X, viewDef->unprojectionToWorldRenderMatrix[0], 4 );
-#endif
-  SetVertexParms(RENDERPARM_MODELMATRIX_X,
-                 viewDef->unprojectionToCameraRenderMatrix[0], 4);
-
-  const float jitterSampleScale = 1.0f;
-
-  float jitterTexScale[4];
-  jitterTexScale[0] = r_shadowMapJitterScale.GetFloat() *
-                      jitterSampleScale;  // TODO shadow buffer size fraction
-                                          // shadowMapSize / maxShadowMapSize
-  jitterTexScale[1] = r_shadowMapJitterScale.GetFloat() * jitterSampleScale;
-  jitterTexScale[2] = -r_shadowMapBiasScale.GetFloat();
-  jitterTexScale[3] = 0.0f;
-  SetFragmentParm(RENDERPARM_JITTERTEXSCALE,
-                  jitterTexScale);  // rpJitterTexScale
-
-  float jitterTexOffset[4];
-  jitterTexOffset[0] = 1.0f / globalImages->blueNoiseImage256->GetUploadWidth();
-  jitterTexOffset[1] =
-      1.0f / globalImages->blueNoiseImage256->GetUploadHeight();
-
-  if (r_shadowMapRandomizeJitter.GetBool()) {
-    jitterTexOffset[2] = Sys_Milliseconds() / 1000.0f;
-    jitterTexOffset[3] = tr.frameCount % 256;
-  } else {
-    jitterTexOffset[2] = 0.0f;
-    jitterTexOffset[3] = 0.0f;
-  }
-
-  SetFragmentParm(RENDERPARM_JITTERTEXOFFSET,
-                  jitterTexOffset);  // rpJitterTexOffset
-
-  GL_SelectTexture(0);
-  globalImages->currentNormalsImage->Bind();
-
-  GL_SelectTexture(1);
-  if (r_useHierarchicalDepthBuffer.GetBool()) {
-    globalImages->hierarchicalZbufferImage->Bind();
-  } else {
-    globalImages->currentDepthImage->Bind();
-  }
-
-  GL_SelectTexture(2);
-  globalImages->blueNoiseImage256->Bind();
-
-  DrawElementsWithCounters(&unitSquareSurface);
-
-  if (r_ssaoFiltering.GetBool()) {
-    float jitterTexScale[4];
-
-    // AO blur X
-    globalFramebuffers.ambientOcclusionFBO[1]->Bind();
-
-    renderProgManager.BindShader_AmbientOcclusionBlur();
-
-    // set axis parameter
-    jitterTexScale[0] = 1;
-    jitterTexScale[1] = 0;
-    jitterTexScale[2] = 0;
-    jitterTexScale[3] = 0;
-    SetFragmentParm(RENDERPARM_JITTERTEXSCALE,
-                    jitterTexScale);  // rpJitterTexScale
-
-    GL_SelectTexture(2);
-    globalImages->ambientOcclusionImage[0]->Bind();
-
-    DrawElementsWithCounters(&unitSquareSurface);
-
-    // AO blur Y
-    if (downModulateScreen) {
-      if (previousFramebuffer != NULL) {
-        previousFramebuffer->Bind();
-      } else {
-        Framebuffer::Unbind();
-      }
-
-      if (r_ssaoDebug.GetInteger() <= 0) {
-        GL_State(GLS_SRCBLEND_DST_COLOR | GLS_DSTBLEND_ZERO | GLS_DEPTHMASK |
-                 GLS_DEPTHFUNC_ALWAYS);
-      }
-    } else {
-      globalFramebuffers.ambientOcclusionFBO[0]->Bind();
-    }
-
-    renderProgManager.BindShader_AmbientOcclusionBlurAndOutput();
-
-    // set axis parameter
-    jitterTexScale[0] = 0;
-    jitterTexScale[1] = 1;
-    jitterTexScale[2] = 0;
-    jitterTexScale[3] = 0;
-    SetFragmentParm(RENDERPARM_JITTERTEXSCALE,
-                    jitterTexScale);  // rpJitterTexScale
-
-    GL_SelectTexture(2);
-    globalImages->ambientOcclusionImage[1]->Bind();
-
-    DrawElementsWithCounters(&unitSquareSurface);
-  }
-
-  if (!downModulateScreen) {
-    // go back to main scene render target
-    if (previousFramebuffer != NULL) {
-      previousFramebuffer->Bind();
-    } else {
-      Framebuffer::Unbind();
-    }
-  }
-
-  //
-  // reset state
-  //
-  renderProgManager.Unbind();
-
-  GL_Viewport(0, 0, screenWidth, screenHeight);
-  GL_Scissor(0, 0, screenWidth, screenHeight);
-
-  GL_State(GLS_DEFAULT);
-
-  renderLog.CloseBlock();
-  renderLog.CloseMainBlock();
-
-  // GL_CheckErrors();
-#endif
-}
-
-void idRenderBackend::DrawScreenSpaceGlobalIllumination(
-    const viewDef_t* _viewDef) {
-#if !defined(USE_VULKAN)
-  if (!_viewDef->viewEntitys || _viewDef->is2Dgui) {
-    // 3D views only
-    return;
-  }
-
-  if (r_useSSGI.GetInteger() <= 0) {
-    return;
-  }
-
-  // FIXME very expensive to enable this in subviews
-  if (_viewDef->isSubview) {
-    return;
-  }
-
-  if (_viewDef->renderView.rdflags & (RDF_NOAMBIENT | RDF_IRRADIANCE)) {
-    return;
-  }
-
-  RENDERLOG_PRINTF("---------- RB_SSGI() ----------\n");
-
-  currentSpace = &viewDef->worldSpace;
-  RB_SetMVP(viewDef->worldSpace.mvp);
-
-  Framebuffer* previousFramebuffer = Framebuffer::GetActiveFramebuffer();
-
-  int screenWidth = renderSystem->GetWidth();
-  int screenHeight = renderSystem->GetHeight();
-
-  // set the window clipping
-  GL_Viewport(0, 0, screenWidth, screenHeight);
-  GL_Scissor(0, 0, screenWidth, screenHeight);
-
-  // TODO remove
-  if (previousFramebuffer == NULL) {
-    const idScreenRect& viewport = viewDef->viewport;
-    globalImages->currentRenderImage->CopyFramebuffer(
-        viewport.x1, viewport.y1, viewport.GetWidth(), viewport.GetHeight());
-  }
-
-  // build hierarchical depth buffer
-  if (r_useHierarchicalDepthBuffer.GetBool()) {
-    renderProgManager.BindShader_AmbientOcclusionMinify();
-
-    glClearColor(0, 0, 0, 1);
-
-    GL_SelectTexture(0);
-
-    for (int i = 0; i < MAX_HIERARCHICAL_ZBUFFERS; i++) {
-      int width = globalFramebuffers.csDepthFBO[i]->GetWidth();
-      int height = globalFramebuffers.csDepthFBO[i]->GetHeight();
-
-      GL_Viewport(0, 0, width, height);
-      GL_Scissor(0, 0, width, height);
-
-      globalFramebuffers.csDepthFBO[i]->Bind();
-
-      glClear(GL_COLOR_BUFFER_BIT);
-
-      if (i == 0) {
-        renderProgManager.BindShader_AmbientOcclusionReconstructCSZ();
-
-        globalImages->currentDepthImage->Bind();
-      } else {
-        renderProgManager.BindShader_AmbientOcclusionMinify();
-
-        GL_SelectTexture(0);
-        globalImages->hierarchicalZbufferImage->Bind();
-      }
-
-      float jitterTexScale[4];
-      jitterTexScale[0] = i - 1;
-      jitterTexScale[1] = 0;
-      jitterTexScale[2] = 0;
-      jitterTexScale[3] = 0;
-      SetFragmentParm(RENDERPARM_JITTERTEXSCALE,
-                      jitterTexScale);  // rpJitterTexScale
-#if 1
-      float screenCorrectionParm[4];
-      screenCorrectionParm[0] = 1.0f / width;
-      screenCorrectionParm[1] = 1.0f / height;
-      screenCorrectionParm[2] = width;
-      screenCorrectionParm[3] = height;
-      SetFragmentParm(RENDERPARM_SCREENCORRECTIONFACTOR,
-                      screenCorrectionParm);  // rpScreenCorrectionFactor
-#endif
-
-      DrawElementsWithCounters(&unitSquareSurface);
-    }
-  }
-
-  // set the window clipping
-  GL_Viewport(0, 0, screenWidth, screenHeight);
-  GL_Scissor(0, 0, screenWidth, screenHeight);
-
-  GL_State(GLS_SRCBLEND_ONE | GLS_DSTBLEND_ZERO | GLS_DEPTHMASK |
-           GLS_DEPTHFUNC_ALWAYS | GLS_CULL_TWOSIDED);
-
-  if (r_ssgiFiltering.GetBool()) {
-    globalFramebuffers.ambientOcclusionFBO[0]->Bind();
-
-    // FIXME remove and mix with color from previous frame
-    glClearColor(0, 0, 0, 0);
-    glClear(GL_COLOR_BUFFER_BIT);
-
-    renderProgManager.BindShader_DeepGBufferRadiosity();
-  } else {
-    if (r_ssgiDebug.GetInteger() > 0) {
-      // replace current
-      GL_State(GLS_SRCBLEND_ONE | GLS_DSTBLEND_ZERO | GLS_DEPTHMASK |
-               GLS_DEPTHFUNC_ALWAYS);
-    } else {
-      // add result to main color
-      GL_State(GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE | GLS_DEPTHMASK |
-               GLS_DEPTHFUNC_ALWAYS);
-    }
-
-    if (previousFramebuffer != NULL) {
-      previousFramebuffer->Bind();
-    } else {
-      Framebuffer::Unbind();
-    }
-
-    renderProgManager.BindShader_DeepGBufferRadiosity();
-  }
-
-  float screenCorrectionParm[4];
-  screenCorrectionParm[0] = 1.0f / screenWidth;
-  screenCorrectionParm[1] = 1.0f / screenHeight;
-  screenCorrectionParm[2] = screenWidth;
-  screenCorrectionParm[3] = screenHeight;
-  SetFragmentParm(RENDERPARM_SCREENCORRECTIONFACTOR,
-                  screenCorrectionParm);  // rpScreenCorrectionFactor
-
-#if 0
-	// RB: set unprojection matrices so we can convert zbuffer values back to camera and world spaces
-	idRenderMatrix modelViewMatrix;
-	idRenderMatrix::Transpose( *( idRenderMatrix* )backEnd.viewDef->worldSpace.modelViewMatrix, modelViewMatrix );
-	idRenderMatrix cameraToWorldMatrix;
-	if( !idRenderMatrix::Inverse( modelViewMatrix, cameraToWorldMatrix ) )
-	{
-		idLib::Warning( "cameraToWorldMatrix invert failed" );
-	}
-
-	SetVertexParms( RENDERPARM_MODELMATRIX_X, cameraToWorldMatrix[0], 4 );
-	//SetVertexParms( RENDERPARM_MODELMATRIX_X, viewDef->unprojectionToWorldRenderMatrix[0], 4 );
-#endif
-  SetVertexParms(RENDERPARM_MODELMATRIX_X,
-                 viewDef->unprojectionToCameraRenderMatrix[0], 4);
-
-  float jitterTexOffset[4];
-  if (r_shadowMapRandomizeJitter.GetBool()) {
-    jitterTexOffset[0] = (rand() & 255) / 255.0;
-    jitterTexOffset[1] = (rand() & 255) / 255.0;
-  } else {
-    jitterTexOffset[0] = 0;
-    jitterTexOffset[1] = 0;
-  }
-  jitterTexOffset[2] = viewDef->renderView.time[0] * 0.001f;
-  jitterTexOffset[3] = 0.0f;
-  SetFragmentParm(RENDERPARM_JITTERTEXOFFSET,
-                  jitterTexOffset);  // rpJitterTexOffset
-
-  GL_SelectTexture(0);
-  globalImages->currentNormalsImage->Bind();
-
-  GL_SelectTexture(1);
-  if (r_useHierarchicalDepthBuffer.GetBool()) {
-    globalImages->hierarchicalZbufferImage->Bind();
-  } else {
-    globalImages->currentDepthImage->Bind();
-  }
-
-  GL_SelectTexture(2);
-  if (previousFramebuffer != NULL) {
-    previousFramebuffer->Bind();
-  } else {
-    globalImages->currentRenderImage->Bind();
-  }
-
-  DrawElementsWithCounters(&unitSquareSurface);
-
-  if (r_ssgiFiltering.GetBool()) {
-    float jitterTexScale[4];
-
-    // AO blur X
-#if 1
-    globalFramebuffers.ambientOcclusionFBO[1]->Bind();
-
-    renderProgManager.BindShader_DeepGBufferRadiosityBlur();
-
-    // set axis parameter
-    jitterTexScale[0] = 1;
-    jitterTexScale[1] = 0;
-    jitterTexScale[2] = 0;
-    jitterTexScale[3] = 0;
-    SetFragmentParm(RENDERPARM_JITTERTEXSCALE,
-                    jitterTexScale);  // rpJitterTexScale
-
-    GL_SelectTexture(2);
-    globalImages->ambientOcclusionImage[0]->Bind();
-
-    DrawElementsWithCounters(&unitSquareSurface);
-#endif
-
-    // AO blur Y
-    if (previousFramebuffer != NULL) {
-      previousFramebuffer->Bind();
-    } else {
-      Framebuffer::Unbind();
-    }
-
-    if (r_ssgiDebug.GetInteger() > 0) {
-      // replace current
-      GL_State(GLS_SRCBLEND_ONE | GLS_DSTBLEND_ZERO | GLS_DEPTHMASK |
-               GLS_DEPTHFUNC_ALWAYS);
-    } else {
-      // add result to main color
-      GL_State(GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE | GLS_DEPTHMASK |
-               GLS_DEPTHFUNC_ALWAYS);
-    }
-
-    renderProgManager.BindShader_DeepGBufferRadiosityBlurAndOutput();
-
-    // set axis parameter
-    jitterTexScale[0] = 0;
-    jitterTexScale[1] = 1;
-    jitterTexScale[2] = 0;
-    jitterTexScale[3] = 0;
-    SetFragmentParm(RENDERPARM_JITTERTEXSCALE,
-                    jitterTexScale);  // rpJitterTexScale
-
-    GL_SelectTexture(2);
-    globalImages->ambientOcclusionImage[1]->Bind();
-
-    DrawElementsWithCounters(&unitSquareSurface);
-  }
-
-  renderProgManager.Unbind();
-
-  GL_State(GLS_DEFAULT);
-
-  // GL_CheckErrors();
-#endif
-}
 // RB end
 
 /*
@@ -5155,12 +4565,7 @@ void idRenderBackend::DrawViewInternal(const viewDef_t* _viewDef,
   // AmbientPass(drawSurfs, numDrawSurfs, true);
 
   //-------------------------------------------------
-  // build hierarchical depth buffer and SSAO render target
-  //-------------------------------------------------
-  DrawScreenSpaceAmbientOcclusion(_viewDef, false);
-
-  //-------------------------------------------------
-  // render static lighting and consider SSAO results
+  // render static lighting
   //-------------------------------------------------
   AmbientPass(drawSurfs, numDrawSurfs);
 
@@ -5174,19 +4579,11 @@ void idRenderBackend::DrawViewInternal(const viewDef_t* _viewDef,
   // surfaces that may contribute to the depth
   //-------------------------------------------------
   // TODO(mbullington): Doesn't work with HDR?
-  // if ((r_motionBlur.GetInteger() > 0 || r_useSSAO.GetBool() ||
-  //      r_useSSGI.GetBool()) &&
-  //     !r_useHDR.GetBool()) {
+  // if ((r_motionBlur.GetInteger() > 0) && !r_useHDR.GetBool()) {
   //   const idScreenRect& viewport = viewDef->viewport;
   //   globalImages->currentDepthImage->CopyDepthbuffer(
   //       viewport.x1, viewport.y1, viewport.GetWidth(), viewport.GetHeight());
   // }
-
-  //-------------------------------------------------
-  // darken the scene using the screen space ambient occlusion
-  //-------------------------------------------------
-  // DrawScreenSpaceAmbientOcclusion( _viewDef );
-  // RB_SSGI( _viewDef );
 
   //-------------------------------------------------
   // now draw any non-light dependent shading passes
@@ -5205,12 +4602,6 @@ void idRenderBackend::DrawViewInternal(const viewDef_t* _viewDef,
         DrawShaderPasses(drawSurfs, numDrawSurfs, guiScreenOffset, stereoEye);
     renderLog.CloseMainBlock();
   }
-
-  //-------------------------------------------------
-  // use direct light and emissive light contributions to add indirect screen
-  // space light
-  //-------------------------------------------------
-  // RB_SSGI( viewDef );
 
   //-------------------------------------------------
   // fog and blend lights, drawn after emissive surfaces
@@ -5510,10 +4901,6 @@ void idRenderBackend::PostProcess(const void* data) {
   // quad pass.
   if (rs_enable.GetInteger() == 0 && !r_useFilmicPostProcessing.GetBool() &&
       r_antiAliasing.GetInteger() == 0) {
-    return;
-  }
-
-  if ((r_ssaoDebug.GetInteger() > 0) || (r_ssgiDebug.GetInteger() > 0)) {
     return;
   }
 

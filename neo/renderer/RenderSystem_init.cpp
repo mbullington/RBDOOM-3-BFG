@@ -597,24 +597,6 @@ idCVar r_forceAmbient(
     "render additional ambient pass to make the game less dark", 0.0f, 1.0f);
 #endif
 
-idCVar r_useSSGI("r_useSSGI", "0", CVAR_RENDERER | CVAR_ARCHIVE | CVAR_BOOL,
-                 "use screen space global illumination and reflections");
-idCVar r_ssgiDebug("r_ssgiDebug", "0", CVAR_RENDERER | CVAR_INTEGER, "");
-idCVar r_ssgiFiltering("r_ssgiFiltering", "1", CVAR_RENDERER | CVAR_BOOL, "");
-
-#if defined(USE_VULKAN)
-idCVar r_useSSAO("r_useSSAO", "0",
-                 CVAR_RENDERER | CVAR_ROM | CVAR_STATIC | CVAR_BOOL,
-                 "use screen space ambient occlusion to darken corners");
-#else
-idCVar r_useSSAO("r_useSSAO", "1", CVAR_RENDERER | CVAR_ARCHIVE | CVAR_BOOL,
-                 "use screen space ambient occlusion to darken corners");
-#endif
-idCVar r_ssaoDebug("r_ssaoDebug", "0", CVAR_RENDERER | CVAR_INTEGER, "");
-idCVar r_ssaoFiltering("r_ssaoFiltering", "0", CVAR_RENDERER | CVAR_BOOL, "");
-idCVar r_useHierarchicalDepthBuffer("r_useHierarchicalDepthBuffer", "1",
-                                    CVAR_RENDERER | CVAR_BOOL, "");
-
 // RB: only change r_usePBR if you are a developer
 idCVar r_usePBR("r_usePBR", "1",
                 CVAR_RENDERER | CVAR_ROM | CVAR_STATIC | CVAR_BOOL,
@@ -1483,7 +1465,7 @@ void R_EnvShot_f(const idCmdArgs& args) {
     cvarSystem->SetCVarInteger("r_windowWidth", size);
     cvarSystem->SetCVarInteger("r_windowHeight", size);
     R_SetNewMode(false);  // the same as "vid_restart"
-  }                       // FIXME that's a hack!!
+  }  // FIXME that's a hack!!
 
   // so we return to that axis and fov after the fact.
   oldAxis = primary.renderView.viewaxis;

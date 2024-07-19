@@ -1176,7 +1176,6 @@ class idMenuScreen_Shell_SystemOptions : public idMenuScreen {
       // RB begin
       SYSTEM_FIELD_POSTFX,
       SYSTEM_FIELD_SHADOWMAPPING,
-      SYSTEM_FIELD_SSAO,
       SYSTEM_FIELD_AMBIENT_BRIGHTNESS,
       // RB end
       SYSTEM_FIELD_BRIGHTNESS,
@@ -1211,7 +1210,6 @@ class idMenuScreen_Shell_SystemOptions : public idMenuScreen {
     float originalVolume;
     // RB begin
     int originalShadowMapping;
-    int originalSSAO;
     int originalPostProcessing;
     float originalAmbientBrightness;
     // RB end
