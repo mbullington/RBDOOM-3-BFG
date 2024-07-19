@@ -64,9 +64,8 @@ enum taskTags_t {
 };
 
 // ================================================
-// Scheduler is largely a wrapper around the "sx" library,
-// which has a nested job system based on a 2015 GDC talk from Christian Gyrling
-// (at Naughty Dog):
+// Scheduler is a nested job system based on a 2015 GDC talk from Christian
+// Gyrling (at Naughty Dog):
 //
 // https://gdcvault.com/play/1022186/Parallelizing-the-Naughty-Dog-Engine
 //

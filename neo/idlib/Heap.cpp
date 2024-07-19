@@ -38,6 +38,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "precompiled.h"
+#include "Lock.h"
+
 #pragma hdrstop
 
 //===============================================================
@@ -48,7 +50,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #undef new
 
-#include <sx/lockless.h>
 #include "vendor/rpmalloc/rpmalloc/rpmalloc.h"
 
 // This is if you want to track memory tagging at runtime.
@@ -68,8 +69,8 @@ char* memTagNames[TAG_NUM_TAGS] = {
 //
 // We need two so we can disable idStr allocation while we are in the
 // middle of recording.
-sx_lock_t memTagLock = 0;
-sx_lock_t memTagRecordingLock = 0;
+id::lock_t memTagLock;
+id::lock_t memTagRecordingLock;
 // This is used to disable allocation while we are in the middle of adding
 // memory tags to the mappings.
 //
@@ -102,13 +103,11 @@ void Mem_Init() {
   autoMemTagStack.Clear();
 
   if (idLib::IsMainThread()) {
-    sx_lock_enter(&memTagLock);
+    id::LockScope scope(&memTagLock);
 
     // Reset the memory tagging.
     memTagToByteUsage.Zero();
     pointerToMemTag.Clear();
-
-    sx_lock_exit(&memTagLock);
   }
 }
 
@@ -127,8 +126,8 @@ CONSOLE_COMMAND(memTagStats, "print memory stats", 0) {
     return;
   }
 
-  sx_lock_enter(&memTagRecordingLock);
-  sx_lock_enter(&memTagLock);
+  id::LockScope scope1(&memTagRecordingLock);
+  id::LockScope scope2(&memTagLock);
 
   // TODO: This would be neat if it updated in real time via IMGUI.
   // Create a table of the memory tags.
@@ -139,9 +138,6 @@ CONSOLE_COMMAND(memTagStats, "print memory stats", 0) {
       table += va("%s\t\t\t: %zu\n", memTagNames[i], memTagToByteUsage[i]);
     }
   }
-
-  sx_lock_exit(&memTagLock);
-  sx_lock_exit(&memTagRecordingLock);
 
   // Print the table.
   idLib::Printf("%s", table.c_str());
@@ -157,10 +153,10 @@ void* Mem_Alloc(const size_t size, const memTag_t tag) {
   // some initializers.
   Mem_Init();
 
-  if (!memTagRecursiveCheck && !memTagRecordingLock &&
+  if (!memTagRecursiveCheck && !memTagRecordingLock.Get() &&
       (com_memTag.IsRegistered() && com_memTag.GetBool())) {
     memTagRecursiveCheck = true;
-    sx_lock_enter(&memTagLock);
+    id::LockScope scope(&memTagLock);
 
     // Check for TAG_NEW and if so, look for a idAutoMemTag.
     memTag_t mutTag = tag;
@@ -180,7 +176,6 @@ void* Mem_Alloc(const size_t size, const memTag_t tag) {
     memTagToByteUsage[mutTag] += rpmalloc_usable_size(ptr);
 
     memTagRecursiveCheck = false;
-    sx_lock_exit(&memTagLock);
     return ptr;
   } else {
     return rpmalloc(size);
@@ -192,10 +187,11 @@ void Mem_Free(void* ptr) {
     return;
   }
 
-  if (!memTagRecursiveCheck && !memTagRecordingLock &&
+  if (!memTagRecursiveCheck && !memTagRecordingLock.Get() &&
       (com_memTag.IsRegistered() && com_memTag.GetBool())) {
     memTagRecursiveCheck = true;
-    sx_lock_enter(&memTagLock);
+
+    id::LockScope scope(&memTagLock);
 
     // The key only accepts char*, so we're getting a little hacky here.
     // Quick reminder: We can use NULL (\0) to terminate the string.
@@ -212,7 +208,6 @@ void Mem_Free(void* ptr) {
     }
 
     memTagRecursiveCheck = false;
-    sx_lock_exit(&memTagLock);
   }
 
   rpfree(ptr);
