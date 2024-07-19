@@ -2586,8 +2586,6 @@ STENCIL SHADOW RENDERING
 idRenderBackend::DrawStencilShadowPass
 =====================
 */
-extern idCVar r_useStencilShadowPreload;
-
 void idRenderBackend::DrawStencilShadowPass(const drawSurf_t* drawSurf,
                                             const bool renderZPass) {
   const CommandBuffer* cmd = vklocal.currentCommandBuffer;
@@ -2598,14 +2596,6 @@ void idRenderBackend::DrawStencilShadowPass(const drawSurf_t* drawSurf,
                      GLS_STENCIL_OP_PASS_INCR | GLS_BACK_STENCIL_OP_FAIL_KEEP |
                      GLS_BACK_STENCIL_OP_ZFAIL_KEEP |
                      GLS_BACK_STENCIL_OP_PASS_DECR;
-
-    GL_State((glStateBits & ~GLS_STENCIL_OP_BITS) | stencil);
-  } else if (r_useStencilShadowPreload.GetBool()) {
-    // preload + Z-pass
-    uint64 stencil = GLS_STENCIL_OP_FAIL_KEEP | GLS_STENCIL_OP_ZFAIL_DECR |
-                     GLS_STENCIL_OP_PASS_DECR | GLS_BACK_STENCIL_OP_FAIL_KEEP |
-                     GLS_BACK_STENCIL_OP_ZFAIL_INCR |
-                     GLS_BACK_STENCIL_OP_PASS_INCR;
 
     GL_State((glStateBits & ~GLS_STENCIL_OP_BITS) | stencil);
   } else {
