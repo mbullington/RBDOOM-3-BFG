@@ -53,7 +53,7 @@ class idStaticList {
  public:
   idStaticList();
   idStaticList(const idStaticList<type, size>& other);
-  ~idStaticList<type, size>();
+  ~idStaticList();
 
   void
   Clear();  // marks the list as empty.  does not deallocate or intialize data.
