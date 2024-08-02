@@ -37,8 +37,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #include "precompiled.h"
 #pragma hdrstop
 
-#include <sx/allocator.h>
-
 /*
 ===============================================================================
 
@@ -96,7 +94,6 @@ void idLib::Init() {
   idDict::Init();
 
   // initialize task scheduler.
-  alloc = sx_alloc_malloc();
   id::scheduler = new id::Scheduler();
 }
 

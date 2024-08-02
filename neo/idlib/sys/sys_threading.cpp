@@ -40,11 +40,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include "../Scheduler.h"
 
-#include <sx/allocator.h>
-#include <sx/threads.h>
-#include <sx/atomic.h>
-
-const sx_alloc* alloc;
+#include <SDL2/SDL_thread.h>
+#include <SDL2/SDL_mutex.h>
 
 /*
 ========================
@@ -54,7 +51,7 @@ Sys_Createthread
 threadHandle_t Sys_CreateThread(xthread_t function, void* parms,
                                 xthreadPriority priority, const char* name,
                                 core_t core, int stackSize, bool suspended) {
-  sx_thread* handle = sx_thread_create(alloc, function, parms, stackSize, name);
+  SDL_Thread* handle = SDL_CreateThread(function, name, parms);
   // NOTE: Unlike before, we don't set the thread affinity and let the OS deal
   // with scheduling
   return handle;
@@ -70,9 +67,8 @@ void Sys_DestroyThread(threadHandle_t threadHandle) {
     return;
   }
 
-  if (sx_thread_destroy(threadHandle, alloc) != 0) {
-    common->FatalError("Sys_DestroyThread: failed");
-  }
+  SDL_DetachThread(threadHandle);
+  threadHandle = 0;
 }
 
 /*
@@ -82,10 +78,10 @@ Sys_Yield
 */
 void Sys_Yield() {
   if (id::scheduler->InTask()) {
-    sx_relax_cpu();
+    Sys_RelaxCPU();
   }
 
-  sx_thread_yield();
+  sched_yield();
 }
 
 /*
@@ -96,14 +92,31 @@ void Sys_Yield() {
 ================================================================================================
 */
 
+namespace id {
+struct Signal {
+ public:
+  SDL_mutex* mutex;
+  SDL_cond* cond;
+
+  bool manual_reset;  // Does 'signaled' need to be reset manually?
+  bool signaled;      // Is the signal in a signaled state?
+  int waiting;        // Are there threads waiting on the signal?
+};
+}  // namespace id
+
 /*
 ========================
 Sys_SignalCreate
 ========================
 */
 void Sys_SignalCreate(signalHandle_t& handle, bool manualReset) {
-  handle = new sx_signal;
-  sx_signal_init(handle, manualReset);
+  handle = new id::Signal;
+  handle->mutex = SDL_CreateMutex();
+  handle->cond = SDL_CreateCond();
+
+  handle->manual_reset = manualReset;
+  handle->signaled = false;
+  handle->waiting = 0;
 }
 
 /*
@@ -111,14 +124,23 @@ void Sys_SignalCreate(signalHandle_t& handle, bool manualReset) {
 Sys_SignalDestroy
 ========================
 */
-void Sys_SignalDestroy(signalHandle_t& handle) { sx_signal_release(handle); }
+void Sys_SignalDestroy(signalHandle_t& handle) {
+  SDL_DestroyMutex(handle->mutex);
+  SDL_DestroyCond(handle->cond);
+  delete handle;
+}
 
 /*
 ========================
 Sys_SignalRaise
 ========================
 */
-void Sys_SignalRaise(signalHandle_t& handle) { sx_signal_raise(handle); }
+void Sys_SignalRaise(signalHandle_t& handle) {
+  SDL_LockMutex(handle->mutex);
+  handle->signaled = handle->waiting == 0 || handle->manual_reset;
+  SDL_UnlockMutex(handle->mutex);
+  SDL_CondBroadcast(handle->cond);
+}
 
 /*
 ========================
@@ -126,7 +148,9 @@ Sys_SignalClear
 ========================
 */
 void Sys_SignalClear(signalHandle_t& handle) {
-  sx_signal_reset_if_manual(handle);
+  SDL_LockMutex(handle->mutex);
+  handle->signaled = false;
+  SDL_UnlockMutex(handle->mutex);
 }
 
 /*
@@ -141,7 +165,33 @@ bool Sys_SignalWait(signalHandle_t& handle, int timeout) {
         "instead.");
   }
 
-  return sx_signal_wait(handle, timeout);
+  SDL_LockMutex(handle->mutex);
+
+  if (handle->signaled) {
+    if (!handle->manual_reset) {
+      handle->signaled = false;
+    }
+
+    SDL_UnlockMutex(handle->mutex);
+    return true;
+  }
+
+  handle->waiting++;
+
+  if (timeout == -1) {
+    SDL_CondWait(handle->cond, handle->mutex);
+  } else {
+    struct timespec ts;
+    clock_gettime(CLOCK_REALTIME, &ts);
+    ts.tv_sec += timeout / 1000;
+    ts.tv_nsec += (timeout % 1000) * 1000000;
+    SDL_CondWaitTimeout(handle->cond, handle->mutex, ts.tv_nsec / 1000000);
+  }
+
+  bool ok = handle->signaled;
+  handle->waiting--;
+  SDL_UnlockMutex(handle->mutex);
+  return ok;
 }
 
 /*
@@ -157,17 +207,14 @@ bool Sys_SignalWait(signalHandle_t& handle, int timeout) {
 Sys_MutexCreate
 ========================
 */
-void Sys_MutexCreate(mutexHandle_t& handle) {
-  handle = new sx_mutex;
-  sx_mutex_init(handle);
-}
+void Sys_MutexCreate(mutexHandle_t& handle) { handle = SDL_CreateMutex(); }
 
 /*
 ========================
 Sys_MutexDestroy
 ========================
 */
-void Sys_MutexDestroy(mutexHandle_t& handle) { sx_mutex_release(handle); }
+void Sys_MutexDestroy(mutexHandle_t& handle) { SDL_DestroyMutex(handle); }
 
 /*
 ========================
@@ -181,12 +228,14 @@ bool Sys_MutexLock(mutexHandle_t& handle, bool blocking) {
         "instead.");
   }
 
-  if (sx_mutex_try(handle) != 0) {
-    if (!blocking) {
+  if (blocking) {
+    SDL_LockMutex(handle);
+  } else {
+    if (SDL_TryLockMutex(handle) != 0) {
       return false;
     }
-    sx_mutex_enter(handle);
   }
+
   return true;
 }
 
@@ -202,7 +251,7 @@ void Sys_MutexUnlock(mutexHandle_t& handle) {
         "instead.");
   }
 
-  sx_mutex_exit(handle);
+  SDL_UnlockMutex(handle);
 }
 
 /*

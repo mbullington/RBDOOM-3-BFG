@@ -36,7 +36,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 #pragma once
 
-#include <sx/jobs.h>
+#include "ArenaAlloc.h"
 #include <functional>
 
 namespace id {
@@ -49,10 +49,15 @@ using jobFnGeneric_t =
     std::function<void(int work_idx, int work_len, T* user_data)>;
 using jobFn_t = jobFnGeneric_t<void>;
 
-typedef sx_job_context* jobContextHandle_t;
+namespace impl {
+struct SchedulerJob_t;
+
+typedef id::ArenaPtr<SchedulerJob_t, MAX_FIBERS> SchedulerJobArenaPtr;
+
+}  // namespace impl
 
 struct jobListHandle_t {
-  sx_job_t job;
+  impl::SchedulerJobArenaPtr ptr;
   bool deleted;
 };
 
@@ -62,6 +67,10 @@ enum taskTags_t {
   TAG_RENDERER_FRONTEND = BIT(1),
   TAG_RENDERER_BACKEND = BIT(2),
 };
+
+namespace impl {
+struct SchedulerImpl;
+}  // namespace impl
 
 // ================================================
 // Scheduler is a nested job system based on a 2015 GDC talk from Christian
@@ -81,28 +90,26 @@ enum taskTags_t {
 // ================================================
 struct Scheduler {
  public:
-  Scheduler(int stackSizeBytes = STACK_SIZE_BYTES);  // 2MB
+  Scheduler();
   ~Scheduler();
 
   // Submit the jobs in this list.
-  jobListHandle_t Submit(taskTags_t tag, jobFn_t fn, int workLen = 1,
-                         void* data = NULL);
+  jobListHandle_t Submit(taskTags_t tag, jobFn_t fn, void* data = NULL);
 
-  inline jobListHandle_t Submit(jobFn_t fn, int workLen = 1,
-                                void* data = NULL) {
-    return Submit(TAG_NONE, fn, workLen, data);
+  inline jobListHandle_t Submit(jobFn_t fn, void* data = NULL) {
+    return Submit(TAG_NONE, fn, data);
   }
 
   template <typename T>
   inline jobListHandle_t Submit(taskTags_t tag, jobFnGeneric_t<T> fn,
-                                int workLen = 1, T* data = NULL) {
-    return Submit(tag, (jobFn_t)fn, workLen, (void*)data);
+                                T* data = NULL) {
+    return Submit(tag, (jobFn_t)fn, (void*)data);
   }
 
   template <typename T>
   inline jobListHandle_t Submit(jobFnGeneric_t<T> fn, int workLen = 1,
                                 T* data = NULL) {
-    return Submit(TAG_NONE, (jobFn_t)fn, workLen, (void*)data);
+    return Submit(TAG_NONE, (jobFn_t)fn, (void*)data);
   }
 
   // Await for the current job to finish.
@@ -112,8 +119,7 @@ struct Scheduler {
 
   bool InTask();
 
- private:
-  jobContextHandle_t context;
+  impl::SchedulerImpl* impl;
 };
 
 extern Scheduler* scheduler;

@@ -192,7 +192,7 @@ reused.
 
 // Define this to force all block allocators to act like normal new/delete
 // allocation for tool checking.
-//#define	FORCE_DISCRETE_BLOCK_ALLOCS
+// #define	FORCE_DISCRETE_BLOCK_ALLOCS
 
 /*
 ================================================
@@ -380,6 +380,9 @@ idBlockAlloc<_type_,_blockSize_,align_t>::AllocNewBlock
 template <class _type_, int _blockSize_, memTag_t memTag>
 inline void idBlockAlloc<_type_, _blockSize_, memTag>::AllocNewBlock() {
   idBlock* block = (idBlock*)Mem_Alloc(sizeof(idBlock), memTag);
+  // Zero out the block.
+  memcpy(block, 0, sizeof(idBlock));
+
   block->next = blocks;
   blocks = block;
   for (int i = 0; i < _blockSize_; i++) {
@@ -465,7 +468,7 @@ inline void idBlockAlloc<_type_, _blockSize_, memTag>::FreeEmptyBlocks() {
 
 #include "containers/BTree.h"
 
-//#define DYNAMIC_BLOCK_ALLOC_CHECK
+// #define DYNAMIC_BLOCK_ALLOC_CHECK
 
 template <class type>
 class idDynamicBlock {

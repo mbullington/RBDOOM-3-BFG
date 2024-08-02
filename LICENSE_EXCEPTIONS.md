@@ -448,6 +448,8 @@ The person who associated a work with this deed has dedicated the work to the pu
 You can copy, modify, distribute and perform the work, even for commercial purposes, all without asking permission.
 
 Parts of idlib are taken from septag/sx
+neo/idlib/Lock.h
+neo/idlib/sys/sys_threading.cpp
 -----------------------------------------------------------------------------
 
 BSD 2-Clause License

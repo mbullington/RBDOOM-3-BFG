@@ -256,12 +256,6 @@ macro(SET_OPTION option value)
   set(${option} ${value} CACHE "" INTERNAL FORCE)
 endmacro()
 
-# include sx
-SET_OPTION(SX_BUILD_TESTS OFF)
-set(SX_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../vendor/sx)
-add_subdirectory(${SX_DIR} sx)
-include_directories(${SX_DIR}/include)
-
 # include yyjson
 set(YYJSON_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../vendor/yyjson)
 add_subdirectory(${YYJSON_DIR} yyjson)
@@ -374,6 +368,12 @@ file(GLOB RENDERER_VULKAN_SOURCES renderer/Vulkan/*.cpp)
 
 file(GLOB IMGUI_INCLUDES ../vendor/imgui/*.h)
 file(GLOB IMGUI_SOURCES ../vendor/imgui/*.cpp)
+
+file(GLOB XXHASH_INCLUDES ../vendor/xxhash/*.h)
+file(GLOB XXHASH_SOURCES ../vendor/xxhash/*.c)
+
+file(GLOB LIBCO_INCLUDES ../vendor/libco/libco.h)
+file(GLOB LIBCO_SOURCES ../vendor/libco/libco.c)
 
 file(GLOB STB_INCLUDES ../vendor/stb/*.h)
 
@@ -718,6 +718,8 @@ set(RBDOOM3_INCLUDES
 			
 			${FRAMEWORK_IMGUI_INCLUDES}
 			${IMGUI_INCLUDES}
+			${XXHASH_INCLUDES}
+			${LIBCO_INCLUDES}
 			${STB_INCLUDES}
 			${MESA_INCLUDES}
 			${TINYEXR_INCLUDES}
@@ -763,6 +765,8 @@ set(RBDOOM3_SOURCES
 			${RENDERER_JOBS_STATICSHADOWVOLUME_SOURCES}
 			${FRAMEWORK_IMGUI_SOURCES}
 			${IMGUI_SOURCES}
+			${XXHASH_SOURCES}
+			${LIBCO_SOURCES}
 			${MIKKTSPACE_SOURCES}
 			${RPMALLOC_SOURCES}
 			${JPEG_SOURCES}

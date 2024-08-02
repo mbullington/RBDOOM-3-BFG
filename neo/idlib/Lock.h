@@ -36,41 +36,11 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 #pragma once
 
-#include <SDL2/SDL_atomic.h>
+#include "Lib.h"
 
 namespace id {
 
-struct lock_t {
- private:
-  int value = 0;
-
- public:
-  int Get() { return SDL_AtomicGet((SDL_atomic_t*)this); }
-};
-
-inline void Sys_RelaxCPU() {
-#if defined(__SSE2__)  // AMD and Intel
-  _mm_pause();
-#elif defined(__i386__) || defined(__x86_64__)
-  asm volatile("pause");
-#elif defined(__aarch64__)
-  asm volatile("wfe");
-#elif defined(__armel__) || defined(__ARMEL__)
-  asm volatile("nop" ::
-                   : "memory");  // default operation - does nothing =>
-                                 // Might lead to passive spinning.
-#elif defined(__arm__) || defined(__aarch64__)  // arm big endian / arm64
-  __asm__ __volatile__("yield" ::: "memory");
-#elif defined(__ia64__)                         // IA64
-  __asm__ __volatile__("hint @pause");
-#elif defined(__powerpc__) || defined(__ppc__) || defined(__PPC__)  // PowerPC
-  __asm__ __volatile__("or 27,27,27" ::: "memory");
-#else  // everything else.
-  asm volatile("nop" ::
-                   : "memory");  // default operation - does nothing =>
-                                 // Might lead to passive spinning.
-#endif
-}
+typedef interlockedInt_t lock_t;
 
 struct LockScope {
  public:
@@ -82,17 +52,17 @@ struct LockScope {
     // https://software.intel.com/en-us/articles/a-common-construct-to-avoid-the-contention-of-threads-architecture-agnostic-spin-wait-loops
     // https://rigtorp.se/spinlock/
     while (1) {
-      if (SDL_AtomicSet((SDL_atomic_t*)this->lock, 1) == 0) {
+      if (Sys_InterlockedExchange(*this->lock, 1) == 0) {
         return;
       }
 
-      while (SDL_AtomicGet((SDL_atomic_t*)this->lock)) {
+      while (*this->lock) {
         Sys_RelaxCPU();
       }
     }
   }
 
-  ~LockScope() { SDL_AtomicSet((SDL_atomic_t*)this->lock, 0); }
+  ~LockScope() { Sys_InterlockedExchange(*this->lock, 0); }
 
  private:
   lock_t* lock;

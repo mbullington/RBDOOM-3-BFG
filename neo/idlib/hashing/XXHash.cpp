@@ -38,18 +38,18 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #include "precompiled.h"
 #pragma hdrstop
 
-#include <sx/hash.h>
+#include "vendor/xxhash/xxhash.h"
 
 #include "XXHash.h"
 
 namespace id {
 
 uint32_t XXHash_Checksum(const void* data, int length) {
-  return sx_hash_xxh32(data, length, 0);
+  return XXH32(data, length, 0);
 }
 
 uint64_t XXHash_Checksum_64(const void* data, int length) {
-  return sx_hash_xxh64(data, length, 0);
+  return XXH64(data, length, 0);
 }
 
 }  // namespace id

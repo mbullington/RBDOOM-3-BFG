@@ -282,7 +282,7 @@ class idSysThread {
   idSysSignal signalMoreWorkToDo;
   idSysMutex signalMutex;
 
-  static int ThreadProc(idSysThread* thread, void* garbage);
+  static int ThreadProc(idSysThread* thread);
 
   idSysThread(const idSysThread& s) {}
   void operator=(const idSysThread& s) {}

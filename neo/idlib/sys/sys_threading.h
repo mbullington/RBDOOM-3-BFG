@@ -36,8 +36,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 #pragma once
 
-#include "sx/threads.h"
-#include "sx/atomic.h"
+#include <SDL2/SDL_thread.h>
+#include <SDL2/SDL_mutex.h>
 
 #ifndef __TYPEINFOGEN__
 
@@ -49,17 +49,15 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ================================================================================================
 */
 
-extern const sx_alloc* alloc;
+namespace id {
+struct Signal;
+}
 
-typedef sx_thread* threadHandle_t;
-typedef sx_mutex* mutexHandle_t;
-typedef sx_signal* signalHandle_t;
+typedef SDL_Thread* threadHandle_t;
+typedef SDL_mutex* mutexHandle_t;
+typedef id::Signal* signalHandle_t;
 
 typedef int interlockedInt_t;
-
-#define SYS_MEMORYBARRIER        \
-  asm volatile("" ::: "memory"); \
-  __sync_synchronize()
 
 #endif  // __TYPEINFOGEN__
 
@@ -71,6 +69,30 @@ typedef int interlockedInt_t;
 ================================================================================================
 */
 
+inline void Sys_RelaxCPU() {
+#if defined(__SSE2__)  // AMD and Intel
+  _mm_pause();
+#elif defined(__i386__) || defined(__x86_64__)
+  asm volatile("pause");
+#elif defined(__aarch64__)
+  asm volatile("wfe");
+#elif defined(__armel__) || defined(__ARMEL__)
+  asm volatile("nop" ::
+                   : "memory");  // default operation - does nothing =>
+                                 // Might lead to passive spinning.
+#elif defined(__arm__) || defined(__aarch64__)  // arm big endian / arm64
+  __asm__ __volatile__("yield" ::: "memory");
+#elif defined(__ia64__)                         // IA64
+  __asm__ __volatile__("hint @pause");
+#elif defined(__powerpc__) || defined(__ppc__) || defined(__PPC__)  // PowerPC
+  __asm__ __volatile__("or 27,27,27" ::: "memory");
+#else  // everything else.
+  asm volatile("nop" ::
+                   : "memory");  // default operation - does nothing =>
+                                 // Might lead to passive spinning.
+#endif
+}
+
 enum core_t {
   CORE_ANY = -1,
   CORE_0A,
@@ -81,7 +103,7 @@ enum core_t {
   CORE_2B
 };
 
-typedef int (*xthread_t)(void*, void*);
+typedef int (*xthread_t)(void*);
 
 enum xthreadPriority {
   THREAD_LOWEST,

@@ -998,9 +998,7 @@ inline bool idList<_type_, _tag_>::RemoveIndex(int index) {
   }
 
   num--;
-  for (i = index; i < num; i++) {
-    list[i] = list[i + 1];
-  }
+  memcpy(&list[index], &list[index + 1], (num - index) * sizeof(_type_));
 
   return true;
 }
